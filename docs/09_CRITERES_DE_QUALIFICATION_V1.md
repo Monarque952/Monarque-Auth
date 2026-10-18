@@ -28,7 +28,7 @@
 
 ## 3. Jeux de tests obligatoires avant G6
 
-**Protocoles :** discovery, JWKS/rotation, issuer/audience, OIDC state/nonce, PKCE, redirect exact, erreurs/codes, CSRF, refus de grants interdits, clients Web BFF / natifs / M2M et sujets pairwise.
+**Protocoles :** discovery, JWKS/rotation, issuer/audience, OIDC state/nonce, PKCE, redirect exact, erreurs/codes, CSRF, refus de grants interdits, clients Web BFF / natifs Android et iOS / desktop / M2M et sujets pairwise ; chaque plateforme annoncée supportée doit disposer d'un test de conformité représentatif.
 
 **Identité :** inscription libre/invitation, email vérifié, username distinct, prévention de doublons, changement d'email, méthodes multiples, absence de fusion automatique, récupération de mot de passe et perte d'un MFA.
 

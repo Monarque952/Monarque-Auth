@@ -1,6 +1,6 @@
 # 03 — Registre des risques, tensions et conditions de passage
 
-**Version :** 0.3 / 18 octobre 2026.  
+**Version :** 0.4 / 18 octobre 2026.  
 **Statut :** risques identifiés par analyse architecturale ; criticités qualitatives provisoires, à confirmer par threat modeling et inventaire opérationnel.
 
 ## A. Risques résiduels prioritaires

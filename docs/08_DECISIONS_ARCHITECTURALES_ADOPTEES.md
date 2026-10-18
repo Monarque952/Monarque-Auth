@@ -66,7 +66,7 @@
 
 ## F. Délimitation V1 et intégration des produits
 
-1. **Inclus V1** : OIDC/OAuth et SSO, comptes/email, password/passkeys, MFA/step-up, authentification fédérée entreprise (OIDC et SAML avec scénarios de référence), registre des applications, administration, audit, récupération/suspension/sessions, API de gestion, clients de référence Web, Android, desktop et M2M ; iOS validé par contrat et client de conformité suivant les appareils disponibles.
+1. **Inclus V1** : OIDC/OAuth et SSO, comptes/email, password/passkeys, MFA/step-up, authentification fédérée entreprise (OIDC et SAML avec scénarios de référence), registre des applications, administration, audit, récupération/suspension/sessions, API de gestion, clients de référence Web, Android, desktop et M2M ; iOS : validation E2E sur appareil ou environnement de test représentatif obligatoire avant de revendiquer la plateforme comme supportée par la V1 ; à défaut, couverture non vérifiée explicitement signalée et livraison de cette catégorie reportée.
 2. **Reportés V1+** : SMS OTP, connexion sociale Google/Apple, annuaire d'organisations métier central, migration massive de projets existants, enrichissements d'agent IA, multi-région actif-actif, portail partenaire libre-service, SCIM exposé publiquement sans justification.
 3. **Greenfield obligatoire** : les nouvelles applications intègrent Monarque Auth et conservent leurs propres profils/organisations métier. THYSLO : parents/adultes dans Auth, enfants et consentements dans THYSLO ; aucun contrôle d'âge réputé prouvé par un token.
 4. **Monarque Connect** : étude de compatibilité des JWT/identifiants/sessions/tenancy ; pas de migration sans ADR distincte et tests de non-régression.
