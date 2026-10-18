@@ -1,0 +1,31 @@
+# AGENTS.md — Monarque Auth
+
+## Statut et autorité des décisions
+
+- Ce dépôt est en **phase de spécification**. Aucun code applicatif, infrastructure exécutable, dépendance ni configuration de production ne DOIT être ajouté avant **un feu vert explicite du propriétaire** après validation du cahier d'architecture.
+- Lire d'abord `README.md`, puis `docs/01_CADRAGE_NORMATIF.md`, `docs/02_STRUCTURE_CAHIER_ARCHITECTURE.md`, `docs/03_RISQUES_ET_GATES.md` et, selon le sujet, les autres documents sous `docs/`.
+- Ne pas transformer un statut `[PROPOSÉ]` ou `[OUVERT]` en `[VALIDÉ]` sans confirmation explicite. Ne pas présenter des exigences prévues comme des fonctionnalités livrées.
+- Les documents de cadrage sont **une base préliminaire**, pas encore les 28 chapitres définitifs ni une preuve de conformité technique ou juridique.
+
+## Frontières non négociables
+
+- Monarque Auth possède le **compte global et l'authentification commune** ; chaque application conserve les organisations métier, profils contextuels, appartenances, ressources et permissions fines.
+- Les applications futures qui nécessitent une identité doivent pouvoir intégrer nativement Monarque Auth, sans créer leur propre autorité concurrente des mots de passe et du SSO.
+- Le nom d'utilisateur et l'email ne sont **pas** des identifiants immuables d'interconnexion. La stratégie des sujets OIDC, y compris les éventuels sujets `pairwise`, doit faire l'objet d'un contrat approuvé.
+- **Keycloak est un candidat prioritaire à évaluer, pas un choix retenu ni un logiciel installé.**
+- Pour les comptes humains locaux de V1, **une adresse email vérifiée est obligatoire**. La gestion des comptes fédérés, de leur confiance et des preuves de vérification reste à spécifier.
+- **Monarque Connect est un cas d'étude**, sans migration autorisée. Le premier pilote applicatif réel utilisera un **nouveau projet après la V1** ; les tests internes de sécurité et de conformité restent obligatoires avant V1.
+- Pour THYSLO, la séparation compte adulte global / profils enfant applicatifs est requise en conception ; aucune collecte réelle de données de mineurs sans validation préalable.
+
+## Exigences de travail documentaire
+
+- Toute exigence normative doit posséder un ID stable, son statut de décision, sa source ou justification, ses critères de test et son chapitre de référence.
+- Utiliser des ADR pour toute décision significative (moteur IAM, source de vérité des identités, sessions, révocation, intégrations, disponibilité, confidentialité).
+- Documenter les échecs et modes dégradés autant que les flux nominaux : abus, refus d'autorisation, cross-tenant, replay, vol de session, panne IAM, restauration et rollback.
+- Ne pas mettre de secrets, mots de passe, jetons, identifiants réels ou données personnelles dans le dépôt.
+- Toute modification doit préserver la cohérence entre `README.md`, les documents de cadrage et les registres de décisions. Les sources externes peuvent évoluer ; figer une version de référence quand une vérification de conformité est lancée.
+- Ne pas modifier les dépôts Monarque Connect, THYSLO ou d'autres produits au nom d'une intégration sans une autorisation explicite.
+
+## Contrôle de sortie
+
+Un passage à l'implémentation requiert : cahier d'architecture approuvé, décisions bloquantes levées, matrice de risques acceptée, contrats protocolaires, sécurité, restauration, compatibilité et critères Go/No-Go explicites. Aucune conclusion de test ne peut être déclarée sans preuve produite.
