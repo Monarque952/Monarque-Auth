@@ -1,0 +1,50 @@
+# Monarque Auth
+
+**État du projet : cadrage architectural v0.3 (18 octobre 2026) — pré-implémentation.**
+
+Monarque Auth est le futur service autonome d'identité, d'authentification et d'accès de **Monarque Group / LTEX**. Il doit être auto-hébergeable, accessible par protocoles ouverts et réutilisable par les applications du groupe et les partenaires expressément autorisés.
+
+> **Ce dépôt contient pour l'instant uniquement des spécifications.** Aucune version du service, de Keycloak ou de la console n'est déployée ni qualifiée. Le développement n'est pas autorisé avant validation explicite du cahier d'architecture normatif.
+
+## Décisions déjà confirmées
+
+- **Compte global** pour les personnes, avec profils et autorisations propres à chaque application.
+- **SSO V1**, accès Web, Android/iOS, desktop et communications machine-à-machine.
+- **Mot de passe, passkeys, fédération d'entreprise**, MFA adaptée au risque ; email vérifié obligatoire pour les comptes humains locaux en V1.
+- **Inscriptions publiques ou sur invitation** selon la politique des applications ; contrôle d'accès indépendant de l'authentification.
+- **Organisations, établissements, appartenances et permissions métier détenus par chaque application**, jamais transférés implicitement dans Monarque Auth.
+- **Administration centrale et administration déléguée**, console complète pour les fonctions effectivement comprises dans la V1.
+- **Code et infrastructure maîtrisés**, hébergement VPS/serveur dédié, sécurité, confidentialité, fiabilité et évolutivité comme exigences prioritaires.
+- **Keycloak est le premier moteur à évaluer, pas une dépendance adoptée** ; les contrats publics doivent rester indépendants du fournisseur.
+- **Nouvelles applications : intégration native** dès leur conception. Applications existantes : stratégie de transition distincte.
+- **Monarque Connect** est le cas prioritaire d'étude de compatibilité, **pas** la première migration ni le premier pilote réel.
+- **Premier pilote applicatif réel : une nouvelle application développée après Monarque Auth V1**, distincte des tests de sécurité et de conformité obligatoires avant la V1.
+- **THYSLO** constitue un cas de conception futur ; comptes adultes dans Monarque Auth, profils enfants et autorisations parentales dans THYSLO, sous réserve des validations nécessaires.
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [01 — Cadrage normatif](docs/01_CADRAGE_NORMATIF.md) | ADR, exigences, frontières et décisions ouvertes |
+| [02 — Structure du cahier d'architecture](docs/02_STRUCTURE_CAHIER_ARCHITECTURE.md) | 28 chapitres et critères de production documentaire |
+| [03 — Risques et portes de validation](docs/03_RISQUES_ET_GATES.md) | Menaces, tensions, conditions Go/No-Go |
+| [04 — Intégration Monarque Connect](docs/04_INTEGRATION_MONARQUE_CONNECT.md) | Compatibilité, mapping d'identités, scénarios de transition |
+| [05 — Évaluation de Keycloak](docs/05_EVALUATION_KEYCLOAK.md) | Critères de comparaison, preuves POC et décision finale |
+| [06 — Sources](docs/06_SOURCES.md) | Standards, documentation officielle et sources projet |
+| [07 — Nouvelles applications et pilote](docs/07_NOUVELLES_APPLICATIONS_ET_PILOTE.md) | Contrat greenfield, THYSLO, qualification V1 puis pilote |
+
+**Sémantique des documents :** `[VALIDÉ]` = décision confirmée ; `[PROPOSÉ]` = exigence technique encore soumise à approbation ; `[OUVERT]` = décision à prendre ; `[À VÉRIFIER]` = point sans preuve suffisante.
+
+## Gouvernance et démarrage du code
+
+1. Transformer le cadrage en **cahier normatif complet**, sans mélanger les exigences approuvées et les choix non décidés.
+2. Évaluer Keycloak et comparer les alternatives selon des essais reproductibles.
+3. Figer le modèle d'identité, les protocoles, la politique de sessions/révocation, la confidentialité, les garanties de disponibilité et les contrats d'intégration.
+4. Faire approuver les ADR bloquantes et les critères de sécurité/exploitation.
+5. **Seulement après approbation explicite**, créer le plan de réalisation et commencer l'implémentation.
+
+Voir [AGENTS.md](AGENTS.md) pour les consignes permanentes de contribution applicables aux assistants de développement.
+
+---
+
+**Dépôt privé** : [jupi-z/Monarque-Auth](https://github.com/jupi-z/Monarque-Auth). Ces spécifications ne constituent ni un logiciel opérationnel, ni une certification de sécurité, ni une validation juridique.
