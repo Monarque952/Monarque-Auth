@@ -56,3 +56,16 @@ Sources primaires consultées pour la présente conception. Les propositions nor
     Navigateur système/externe et PKCE pour clients publics natifs.
 24. **OpenID Foundation — OpenID Connect Discovery 1.0 :** https://openid.net/specs/openid-connect-discovery-1_0.html  
     Configuration découverte du fournisseur OIDC ; contrat neutre quant au moteur IAM.
+
+## Références complémentaires — décision v0.4
+
+- Keycloak 26.8.1 (13 octobre 2026), correctifs de sécurité : https://www.keycloak.org/2026/10/keycloak-2681-released
+- Keycloak configuration production : https://www.keycloak.org/server/configuration-production
+- Keycloak proxy : https://www.keycloak.org/server/reverseproxy
+- Keycloak cluster/caches : https://www.keycloak.org/server/caching
+- Keycloak supported configurations : https://www.keycloak.org/server/supported-configurations
+- Keycloak dimensions et benchmark : https://www.keycloak.org/high-availability/single-cluster/concepts-memory-and-cpu-sizing
+- OAuth 2.0 Best Current Practice (IETF RFC 9700) : https://www.rfc-editor.org/info/rfc9700
+- OAuth 2.0 Native Apps (IETF RFC 8252) : https://www.rfc-editor.org/info/rfc8252
+- OAuth 2.0 Browser-Based Apps (IETF RFC 10017) : https://www.rfc-editor.org/info/rfc10017
+- Keycloak mapper pairwise : https://www.keycloak.org/docs-api/latest/javadocs/org/keycloak/protocol/oidc/mappers/SHA256PairwiseSubMapper.html

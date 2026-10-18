@@ -86,3 +86,7 @@ Les chapitres **09, 10, 12, 13, 14, 17, 25 et 26** doivent inclure :
 **GATE-DOC-10 — Greenfield :** parcours nominal et négatif d'une nouvelle application décrit et testable sans système d'authentification propriétaire parallèle.
 
 **GATE-DOC-11 — Mineurs (si application concernée) :** frontière des comptes adultes, profils enfants, consentements et politiques d'accès approuvée avant toute donnée personnelle réelle ; vérification juridique distincte.
+
+## Complément v0.4 — décisions déléguées
+
+Les 28 chapitres restent **à rédiger intégralement** ; chaque chapitre DOIT intégrer les décisions adoptées dans [`08_DECISIONS_ARCHITECTURALES_ADOPTEES.md`](08_DECISIONS_ARCHITECTURALES_ADOPTEES.md) et les preuves obligatoires de [`09_CRITERES_DE_QUALIFICATION_V1.md`](09_CRITERES_DE_QUALIFICATION_V1.md). L'adoption de Keycloak n'annule pas les exigences de revue et d'approbation finale du cahier.

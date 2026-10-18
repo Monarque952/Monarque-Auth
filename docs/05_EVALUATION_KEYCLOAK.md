@@ -1,10 +1,10 @@
-# 05 — Évaluation prioritaire de Keycloak (ADR-001)
+# 05 — Qualification du choix Keycloak (ADR-001) — dossier historique actualisé v0.4
 
 **Statut :** protocole d'évaluation à réaliser ; **Keycloak non adopté**.  
 **Motif :** bénéficier d'un moteur de protocoles et de facteurs standardisés tout en conservant la maîtrise de l'hébergement et des données.  
 **Base documentaire :** guides officiels Keycloak et standards listés dans `06_SOURCES.md`.
 
-## A. Hypothèse d'architecture, soumise à validation
+## A. Architecture adoptée, implémentation soumise à qualification
 
 - **Keycloak** : autorité technique OIDC/OAuth, login WebAuthn/password, fédération/SSO, sessions IAM, intégrations de protocoles.
 - **Monarque Auth Core (propriété du groupe)** : registres applicatifs et accès communs, liens vers systèmes métier, administration déléguée, événements, audit de gouvernance, API stables et abstraites.
@@ -42,7 +42,7 @@ L'API de Monarque Auth ne DOIT PAS exposer directement le schéma de la base int
 5. **Disponibilité.** Un VPS initial peut convenir selon objectifs à définir, mais sauvegarde et restauration prouvées sont essentielles avant données réelles.
 6. **Licences/dépendances.** Contrôler la licence exacte, les versions maintenues, CVE et dépendances des extensions choisies au moment de l'ADR finale.
 
-## D. Critères de décision comparative (score à compléter)
+## D. Grille comparative historique (remplacée par décision du propriétaire)
 
 | Critère | Poids proposé | Keycloak | Alternative 1 | Alternative 2 |
 |---|---:|---|---|---|
@@ -54,8 +54,12 @@ L'API de Monarque Auth ne DOIT PAS exposer directement le schéma de la base int
 | Opérations, upgrade, backup/recovery | 15 % | Non évalué | Non évalué | Non évalué |
 | Extensibilité et coût de maintenance | 10 % | Non évalué | Non évalué | Non évalué |
 
-**Ces poids sont proposés, non validés.** Avant de noter les outils, fixer critères éliminatoires obligatoires, environnement cible et scénarios de test identiques.
+**Cette comparaison ne bloque plus le choix du moteur : Keycloak est adopté.** La grille reste historique ; les scénarios de POC, de sécurité et d'exploitation conditionnent son déploiement.
 
 ## E. ADR de conclusion obligatoire
 
-L'ADR « moteur retenu » présentera : version testée, exigences satisfaites/échouées, risques résiduels acceptés, coût opérationnel, alternatives rejetées et raisons, topologie initiale, stratégie de remplacement, résultats POC et signataires. **L'évaluation prioritaire de Keycloak n'équivaut pas à une autorisation de le déployer.**
+L'ADR « moteur retenu » présentera : version testée, exigences satisfaites/échouées, risques résiduels acceptés, coût opérationnel, alternatives rejetées et raisons, topologie initiale, stratégie de remplacement, résultats POC et signataires. **La sélection de Keycloak n'équivaut pas à une autorisation de le déployer ou de coder.**
+
+## F. Décision v0.4
+
+**[VALIDÉ]** Keycloak est retenu sans fork. Candidat de version vérifié le 18/10/2026 : **26.8.1**, publication officielle du 13/10/2026 avec correctifs de sécurité. Toute version de production exige qualification actualisée. Voir `08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` et `09_CRITERES_DE_QUALIFICATION_V1.md`.

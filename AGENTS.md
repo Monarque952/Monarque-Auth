@@ -3,7 +3,7 @@
 ## Statut et autorité des décisions
 
 - Ce dépôt est en **phase de spécification**. Aucun code applicatif, infrastructure exécutable, dépendance ni configuration de production ne DOIT être ajouté avant **un feu vert explicite du propriétaire** après validation du cahier d'architecture.
-- Lire d'abord `README.md`, puis `docs/01_CADRAGE_NORMATIF.md`, `docs/02_STRUCTURE_CAHIER_ARCHITECTURE.md`, `docs/03_RISQUES_ET_GATES.md` et, selon le sujet, les autres documents sous `docs/`.
+- Lire d'abord `README.md`, puis **`docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` et `docs/09_CRITERES_DE_QUALIFICATION_V1.md`**, puis `docs/01_CADRAGE_NORMATIF.md`, `docs/02_STRUCTURE_CAHIER_ARCHITECTURE.md`, `docs/03_RISQUES_ET_GATES.md` et les autres documents pertinents.
 - Ne pas transformer un statut `[PROPOSÉ]` ou `[OUVERT]` en `[VALIDÉ]` sans confirmation explicite. Ne pas présenter des exigences prévues comme des fonctionnalités livrées.
 - Les documents de cadrage sont **une base préliminaire**, pas encore les 28 chapitres définitifs ni une preuve de conformité technique ou juridique.
 
@@ -11,8 +11,8 @@
 
 - Monarque Auth possède le **compte global et l'authentification commune** ; chaque application conserve les organisations métier, profils contextuels, appartenances, ressources et permissions fines.
 - Les applications futures qui nécessitent une identité doivent pouvoir intégrer nativement Monarque Auth, sans créer leur propre autorité concurrente des mots de passe et du SSO.
-- Le nom d'utilisateur et l'email ne sont **pas** des identifiants immuables d'interconnexion. La stratégie des sujets OIDC, y compris les éventuels sujets `pairwise`, doit faire l'objet d'un contrat approuvé.
-- **Keycloak est un candidat prioritaire à évaluer, pas un choix retenu ni un logiciel installé.**
+- Le nom d'utilisateur et l'email ne sont **pas** des identifiants immuables d'interconnexion. Les sujets `pairwise` partenaires et la correspondance `(issuer, subject)` sont retenus selon `docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` ; leur comportement doit être validé par tests.
+- **Keycloak est retenu par décision explicite du propriétaire (v0.4), mais aucun logiciel n'est encore installé ou qualifié.** Les contrats restent indépendants du schéma interne Keycloak.
 - Pour les comptes humains locaux de V1, **une adresse email vérifiée est obligatoire**. La gestion des comptes fédérés, de leur confiance et des preuves de vérification reste à spécifier.
 - **Monarque Connect est un cas d'étude**, sans migration autorisée. Le premier pilote applicatif réel utilisera un **nouveau projet après la V1** ; les tests internes de sécurité et de conformité restent obligatoires avant V1.
 - Pour THYSLO, la séparation compte adulte global / profils enfant applicatifs est requise en conception ; aucune collecte réelle de données de mineurs sans validation préalable.

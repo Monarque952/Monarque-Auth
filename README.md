@@ -1,6 +1,6 @@
 # Monarque Auth
 
-**État du projet : cadrage architectural v0.3 (18 octobre 2026) — pré-implémentation.**
+**État du projet : décisions architecturales v0.4 (18 octobre 2026) — pré-implémentation.**
 
 Monarque Auth est le futur service autonome d'identité, d'authentification et d'accès de **Monarque Group / LTEX**. Il doit être auto-hébergeable, accessible par protocoles ouverts et réutilisable par les applications du groupe et les partenaires expressément autorisés.
 
@@ -15,7 +15,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 - **Organisations, établissements, appartenances et permissions métier détenus par chaque application**, jamais transférés implicitement dans Monarque Auth.
 - **Administration centrale et administration déléguée**, console complète pour les fonctions effectivement comprises dans la V1.
 - **Code et infrastructure maîtrisés**, hébergement VPS/serveur dédié, sécurité, confidentialité, fiabilité et évolutivité comme exigences prioritaires.
-- **Keycloak est le premier moteur à évaluer, pas une dépendance adoptée** ; les contrats publics doivent rester indépendants du fournisseur.
+- **Keycloak est retenu comme moteur IAM** ; sa version, son déploiement et sa sécurité restent soumis aux gates de qualification. Les contrats publics doivent rester indépendants des structures internes du moteur.
 - **Nouvelles applications : intégration native** dès leur conception. Applications existantes : stratégie de transition distincte.
 - **Monarque Connect** est le cas prioritaire d'étude de compatibilité, **pas** la première migration ni le premier pilote réel.
 - **Premier pilote applicatif réel : une nouvelle application développée après Monarque Auth V1**, distincte des tests de sécurité et de conformité obligatoires avant la V1.
@@ -32,13 +32,15 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 | [05 — Évaluation de Keycloak](docs/05_EVALUATION_KEYCLOAK.md) | Critères de comparaison, preuves POC et décision finale |
 | [06 — Sources](docs/06_SOURCES.md) | Standards, documentation officielle et sources projet |
 | [07 — Nouvelles applications et pilote](docs/07_NOUVELLES_APPLICATIONS_ET_PILOTE.md) | Contrat greenfield, THYSLO, qualification V1 puis pilote |
+| **[08 — Décisions adoptées](docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md)** | **Architecture, versions, standards, comptes, sécurité, infrastructure** — prévaut sur les anciennes propositions |
+| [09 — Qualification V1](docs/09_CRITERES_DE_QUALIFICATION_V1.md) | Gates G0–G7, preuves de conformité, Go/No-Go |
 
 **Sémantique des documents :** `[VALIDÉ]` = décision confirmée ; `[PROPOSÉ]` = exigence technique encore soumise à approbation ; `[OUVERT]` = décision à prendre ; `[À VÉRIFIER]` = point sans preuve suffisante.
 
 ## Gouvernance et démarrage du code
 
 1. Transformer le cadrage en **cahier normatif complet**, sans mélanger les exigences approuvées et les choix non décidés.
-2. Évaluer Keycloak et comparer les alternatives selon des essais reproductibles.
+2. Qualifier la version corrigée de Keycloak retenu sur des essais reproductibles.
 3. Figer le modèle d'identité, les protocoles, la politique de sessions/révocation, la confidentialité, les garanties de disponibilité et les contrats d'intégration.
 4. Faire approuver les ADR bloquantes et les critères de sécurité/exploitation.
 5. **Seulement après approbation explicite**, créer le plan de réalisation et commencer l'implémentation.

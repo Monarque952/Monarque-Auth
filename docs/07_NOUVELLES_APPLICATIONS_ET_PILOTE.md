@@ -85,3 +85,7 @@ Exemple de liaison conceptuelle : `monarque_subject → thyslo_adult_user → th
 - **OPEN-GF-05 :** consentement, représentation parentale et exigences réglementaires pour les enfants de THYSLO ; à résoudre dans la gouvernance THYSLO avant données réelles.
 
 **Aucun changement de code ni de configuration GitHub n'est impliqué par ce document.**
+
+## G. Référence v0.4
+
+Le contrat technique contraignant des nouveaux clients est arrêté dans `08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` : Authorization Code + PKCE, clients distincts par application/environnement, profils Web BFF et clients natifs, sujets `(issuer,sub)` et politique d'accès. Les jeux de tests et preuves sont dans `09_CRITERES_DE_QUALIFICATION_V1.md`. Les questions anciennes de la section F sont des éléments historiques ; les valeurs sont maintenant décidées ou qualifiées de prérequis factuels.

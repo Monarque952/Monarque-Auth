@@ -1,6 +1,6 @@
 # 01 — Cadrage normatif Monarque Auth
 
-**Version :** 0.3 — 18/10/2026  
+**Version :** 0.4 — 18/10/2026  
 **Nature :** base de spécification ; non approuvée pour exécution.  
 **Objectif :** construire un service IAM / fournisseur d'identité indépendant, sous contrôle de Monarque Group / LTEX, consommable par applications internes et partenaires autorisés.
 
@@ -8,7 +8,7 @@
 
 | ID | Énoncé | État | Limite de la décision |
 |---|---|---|---|
-| ADR-001 | Évaluer **Keycloak en priorité** comme moteur interne OIDC/IAM. | [VALIDÉ] | Ni adoption, ni version, ni topologie ne sont validées. |
+| ADR-001 | **Adopter Keycloak** comme moteur interne OIDC/IAM. | [VALIDÉ — 18/10/2026] | Version candidate et topologie détaillées dans `08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` ; qualification et déploiement non réalisés. |
 | ADR-002 | En V1, l'**email vérifié est obligatoire au démarrage** pour les comptes humains. | [VALIDÉ] | Le parcours de fédération doit préciser comment la vérification est prouvée ; un attribut email fourni ne suffit pas automatiquement. |
 | ADR-003 | **Étudier Monarque Connect en priorité** comme première intégration. | [VALIDÉ] | L'étude n'autorise ni changement de code ni migration immédiate. |
 | ADR-004 | Les **organisations métier appartiennent à chaque application**. | [VALIDÉ] | Le fournisseur d'identité ne devient pas l'annuaire métier central. |
@@ -128,11 +128,13 @@ Références : RFC 9700, RFC 8252, RFC 8725 et OpenID Connect Core (voir `06_SOU
 - OTP SMS obligatoire en V1 ; rester extensible mais non dépendant du SMS.
 - Disponibilité multi-région sans exigences RTO/RPO/budget correspondantes.
 
-## I. Décisions ouvertes prioritaires
+## I. Registre historique des décisions ouvertes — résolu au cadrage v0.4
 
-`OPEN-001` — Choix final du moteur après POC ; `OPEN-002` — source de vérité pour l'ID global stable, plus stratégie en cas de remplacement du moteur ; `OPEN-003` — stratégie des sujets pairwise pour partenaires ; `OPEN-004` — sémantique des suspensions et révocations ; `OPEN-005` — règles de trust et de liaison des IdP externes ; `OPEN-006` — garantie d'émission et de livraison des notifications d'audit ; `OPEN-007` — mode d'administration déléguée et consentement ; `OPEN-008` — RPO, RTO, SLO, budget et secrets ; `OPEN-009` — exigences juridictionnelles et localisation ; `OPEN-010` — liste effective des fonctionnalités comprises dans la « console complète » V1.
+`OPEN-001` — **RÉSOLU : Keycloak choisi, qualification maintenue** ; `OPEN-002` — source de vérité pour l'ID global stable, plus stratégie en cas de remplacement du moteur ; `OPEN-003` — stratégie des sujets pairwise pour partenaires ; `OPEN-004` — sémantique des suspensions et révocations ; `OPEN-005` — règles de trust et de liaison des IdP externes ; `OPEN-006` — garantie d'émission et de livraison des notifications d'audit ; `OPEN-007` — mode d'administration déléguée et consentement ; `OPEN-008` — RPO, RTO, SLO, budget et secrets ; `OPEN-009` — exigences juridictionnelles et localisation ; `OPEN-010` — liste effective des fonctionnalités comprises dans la « console complète » V1.
 
 Aucune question ouverte de classe critique n'est autorisée à être « résolue » par une valeur implicite au moment de l'implémentation.
+
+**Supersession v0.4 :** les points OPEN-002 à OPEN-010 sont tranchés par délégation dans `08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` (identité stable, pairwise, révocations, trusts, outbox, délégation, objectifs de service, garde-fous confidentialité et console). Les valeurs réelles de déploiement, fournisseur, régions, contraintes juridiques et benchmarks demeurent des **prérequis factuels** à vérifier, non des décisions implicitement prises. Cette section demeure comme historique.
 
 ## J. Nouvelle application intégrée dès la conception — décision V0.3
 

@@ -36,7 +36,7 @@
 
 - **G0 — Cadrage approuvé :** ADR validées, périmètre V1 explicite, conflits et besoins partenaires identifiés.
 - **G1 — Spécifications approuvées :** cahier chapitres 00–27 rempli, modèles de données, contrats et flux de sécurité complets.
-- **G2 — Évaluation du moteur :** POC Keycloak et alternatives éventuelles comparées, recommandation ratifiée, version/topologie choisies.
+- **G2 — Qualification du moteur retenu :** Keycloak est adopté ; version corrigée, profils OIDC/WebAuthn, pairwise, fédération, backup, topologie et compatibilité soumis à POC mesurés.
 - **G3 — Étude Monarque Connect :** inventaire des auth endpoints, tokens, permissions et plan de transition signé.
 - **G4 — Préparation sécurité/exploitation :** threat model, secrets, sauvegarde-restauration, logs/audit, runbooks, juridictions et indicateurs déterminés.
 - **G5 — Autorisation de développement :** dossier complet approuvé ; à partir d'ici seulement débute une feuille de route d'implémentation incrémentale.
@@ -59,3 +59,7 @@ Aucun chiffre ne doit être inventé pour : SLA/SLO, RTO/RPO, nombre de comptes,
 **Révision des jalons :** les gates G0–G5 demeurent les étapes de conception et d'autorisation du développement. Ajouter **G6 — Qualification Monarque Auth V1 sur clients techniques de référence**, avant toute proclamation de disponibilité pour intégration réelle, puis **G7 — Pilote sur une nouvelle application créée après la V1**, avec retours, sécurité, performances et validation réelle des contrats. G7 ne remplace **aucun** test de G6.
 
 **THYSLO :** ce projet est documenté en phase 0 avec une structure API ; ce n'est ni une application achevée, ni le projet pilote désigné. Ses règles de sécurité enfance exigent une séparation des comptes adultes et profils mineurs. La conformité pour données réelles de mineurs n'est pas présumée.
+
+## F. Résolutions v0.4 et risques non supprimés
+
+La délégation technique a permis d'adopter les décisions détaillées dans `08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` et les gates de `09_CRITERES_DE_QUALIFICATION_V1.md`. Cela clôt le choix **Keycloak** mais **ne clôt pas les risques** R-01 à R-20 : leur vérification requiert des tests, chiffres mesurés, validation juridique et revue de sécurité. Objectifs adoptés pour la production : disponibilité 99,9 % mensuelle, RPO <= 15 min et RTO <= 60 min, **non prouvés** à ce stade ; aucune garantie ne peut être annoncée avant test représentatif.
