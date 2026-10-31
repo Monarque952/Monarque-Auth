@@ -87,3 +87,16 @@
 3. **Reste inchangé** : moteur Keycloak sans fork, control plane NestJS/TypeScript, PostgreSQL séparés, sujets et identité globale, protocoles PKCE, politique de sécurité, service multi-app, politique OPS-102/103, cahier complet et G0–G5 avant code Auth.
 4. **Limite de responsabilité** : Monarque Auth gère identité/SSO, MIC gère rôles métier OWNER/DG/MEMBER, invitations, documents et autorisations; aucun `realm-admin` accordé à OWNER MIC.
 5. Les valeurs de versions moteur, capacités et certificats de sécurité sont à vérifier au moment de l'implémentation; aucune caractéristique prévue n'est « qualifiée » sans preuve.
+
+## I. Arbitrages du propriétaire — 31 octobre 2026 (complément v0.4)
+
+- **Full API obligatoire :** le control plane NestJS doit fonctionner et être administrable sans frontend. Keycloak constitue le moteur IAM distinct ; la console Next.js est un client optionnel des API et non une dépendance fonctionnelle. Toutes les fonctions V1 du control plane sont accessibles via API sécurisée. Le login humain OIDC peut néanmoins utiliser la page IAM standard.
+- **Comptes initiaux :** population inconnue; aucun dimensionnement chiffré sans benchmark. Déploiement progressif interne → partenaires autorisés.
+- **Inscription/UX :** inscription déclenchée depuis app approuvée, vérification email, contexte client visible, identité MonarQue Group en FR/EN ; username suggéré puis modifiable, données minimales.
+- **Administration :** propriétaire seul administrateur central normal; récupération forte hors-bande, sans bypass MFA par email seul.
+- **Infrastructure :** VPS Hostinger KVM2 Debian partagé avec sites du groupe et HappiGuest, aucun nouveau serveur payé avant mars 2027, budget marginal <100 USD/mois; domaine `auth.monarquegrp.com`, SMTP Hostinger Mail. L'état du VPS, DNS et délivrabilité sont à mesurer.
+- **Risque de disponibilité :** OPS-102 est toujours normative et non satisfaite sur mono-hôte. Toute exception temporaire nécessite une nouvelle décision explicite; objectifs OPS-103 non mesurés.
+- **Fédération :** OIDC/SAML de référence testés, connexions de fournisseurs d'entreprise réels sur demande validée.
+- **Support vérifié :** Android et Windows/Linux disponibles pour tests ; iOS reste non validé sans environnement représentatif.
+- **Planning :** Auth V1 visée avant le 31 janvier 2027, mais G1–G6 ne sont pas levés et l'échéance n'est pas garantie. MIC ne commence qu'après Auth G6.
+- **Références normatives :** `docs/14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md`, `docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md`, `docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md`, et [cahier 00–27](normatif-v1/README.md).
