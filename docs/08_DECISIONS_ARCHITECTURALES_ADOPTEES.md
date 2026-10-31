@@ -2,7 +2,7 @@
 
 **Décision du propriétaire : 18 octobre 2026. Version du cadrage : 0.4.**  
 **Statut : [VALIDÉ — CHOIX D'ARCHITECTURE].** Le propriétaire a explicitement retenu Keycloak et délégué les arbitrages complémentaires. **Une décision d'architecture n'est pas une preuve de conformité, de capacité, de sécurité ou de disponibilité.**  
-**Précédence :** en cas de contradiction, ce document prévaut sur les propositions et décisions [OUVERT] des documents 01–07 ; les exigences métier déjà validées restent inchangées.
+**Précédence :** en cas de contradiction, ce document prévaut sur les propositions et décisions [OUVERT] des documents 01–07 ; **excepté la règle chronologique du premier pilote G7, amendée par `docs/11_AMENDEMENT_G7_PILOTE_MIC.md` (31/10/2026)**. Toutes les autres décisions v0.4 restent applicables.
 
 ## A. Architecture et propriété des données
 
@@ -70,10 +70,20 @@
 2. **Reportés V1+** : SMS OTP, connexion sociale Google/Apple, annuaire d'organisations métier central, migration massive de projets existants, enrichissements d'agent IA, multi-région actif-actif, portail partenaire libre-service, SCIM exposé publiquement sans justification.
 3. **Greenfield obligatoire** : les nouvelles applications intègrent Monarque Auth et conservent leurs propres profils/organisations métier. THYSLO : parents/adultes dans Auth, enfants et consentements dans THYSLO ; aucun contrôle d'âge réputé prouvé par un token.
 4. **Monarque Connect** : étude de compatibilité des JWT/identifiants/sessions/tenancy ; pas de migration sans ADR distincte et tests de non-régression.
-5. **Premier pilote réel** : nouvelle application post-V1, désignation différée ; qualification technique interne obligatoire avant de déclarer la V1 terminée.
+5. **Premier pilote réel (nouvelle décision 31/10/2026)** : MonarQue Investment Circle après G6 ; dépôt MIC créé avant Auth V1 admis par amendement exprès, qualification technique interne indépendante obligatoire.
 
 ## G. Sécurité de la décision et sources
 
 - **État des choix** : les décisions ci-dessus sont adoptées par délégation, mais ne confèrent **aucun feu vert à coder**. Le cahier normatif 00–27 doit encore être rédigé intégralement, revu et approuvé comme prévu dans AGENTS.md.
 - **Critères de qualification** : voir `09_CRITERES_DE_QUALIFICATION_V1.md`; chaque exigence devra être liée à une preuve vérifiable.
 - **Sources officielles consultées** : Keycloak [publication 26.8.1](https://www.keycloak.org/2026/10/keycloak-2681-released), [production](https://www.keycloak.org/server/configuration-production), [clustering](https://www.keycloak.org/server/caching), [reverse proxy](https://www.keycloak.org/server/reverseproxy), [configurations supportées](https://www.keycloak.org/server/supported-configurations) et [scaling](https://www.keycloak.org/high-availability/single-cluster/concepts-memory-and-cpu-sizing) ; IETF [RFC 9700](https://www.rfc-editor.org/info/rfc9700), [RFC 8252](https://www.rfc-editor.org/info/rfc8252), [RFC 10017](https://www.rfc-editor.org/info/rfc10017) ; [Keycloak pairwise subject mapper](https://www.keycloak.org/docs-api/latest/javadocs/org/keycloak/protocol/oidc/mappers/SHA256PairwiseSubMapper.html).
+
+## H. Amendement inter-projets approuvé — 31 octobre 2026
+
+**Source de décision : approbation explicite du propriétaire dans le projet MonarQue Investment Circle.**
+
+1. `docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md` fixe le contrat OIDC/API First de MIC : Axum headless et Leptos BFF Rust indépendant, sans fournisseur de mots de passe MIC.
+2. `docs/11_AMENDEMENT_G7_PILOTE_MIC.md` désigne MIC **premier pilote réel G7**, après qualification G6. Remplace toute phrase exigeant que le premier pilote soit créé après Auth V1. Le dépôt MIC existant ne constitue ni pilote réalisé ni test G6.
+3. **Reste inchangé** : moteur Keycloak sans fork, control plane NestJS/TypeScript, PostgreSQL séparés, sujets et identité globale, protocoles PKCE, politique de sécurité, service multi-app, politique OPS-102/103, cahier complet et G0–G5 avant code Auth.
+4. **Limite de responsabilité** : Monarque Auth gère identité/SSO, MIC gère rôles métier OWNER/DG/MEMBER, invitations, documents et autorisations; aucun `realm-admin` accordé à OWNER MIC.
+5. Les valeurs de versions moteur, capacités et certificats de sécurité sont à vérifier au moment de l'implémentation; aucune caractéristique prévue n'est « qualifiée » sans preuve.
