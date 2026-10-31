@@ -3,7 +3,7 @@
 ## Statut et autorité des décisions
 
 - Ce dépôt est en **phase de spécification**. Aucun code applicatif, infrastructure exécutable, dépendance ni configuration de production ne DOIT être ajouté avant **un feu vert explicite du propriétaire** après validation du cahier d'architecture.
-- Lire d'abord `README.md`, puis **`docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` et `docs/09_CRITERES_DE_QUALIFICATION_V1.md`**, puis `docs/01_CADRAGE_NORMATIF.md`, `docs/02_STRUCTURE_CAHIER_ARCHITECTURE.md`, `docs/03_RISQUES_ET_GATES.md` et les autres documents pertinents.
+- Lire d'abord `README.md`, puis **`docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md`, `docs/09_CRITERES_DE_QUALIFICATION_V1.md` et l'amendement `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`**, puis `docs/01_CADRAGE_NORMATIF.md`, `docs/02_STRUCTURE_CAHIER_ARCHITECTURE.md`, `docs/03_RISQUES_ET_GATES.md` et les autres documents pertinents.
 - Ne pas transformer un statut `[PROPOSÉ]` ou `[OUVERT]` en `[VALIDÉ]` sans confirmation explicite. Ne pas présenter des exigences prévues comme des fonctionnalités livrées.
 - Les documents de cadrage sont **une base préliminaire**, pas encore les 28 chapitres définitifs ni une preuve de conformité technique ou juridique.
 
@@ -14,7 +14,8 @@
 - Le nom d'utilisateur et l'email ne sont **pas** des identifiants immuables d'interconnexion. Les sujets `pairwise` partenaires et la correspondance `(issuer, subject)` sont retenus selon `docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` ; leur comportement doit être validé par tests.
 - **Keycloak est retenu par décision explicite du propriétaire (v0.4), mais aucun logiciel n'est encore installé ou qualifié.** Les contrats restent indépendants du schéma interne Keycloak.
 - Pour les comptes humains locaux de V1, **une adresse email vérifiée est obligatoire**. La gestion des comptes fédérés, de leur confiance et des preuves de vérification reste à spécifier.
-- **Monarque Connect est un cas d'étude**, sans migration autorisée. Le premier pilote applicatif réel utilisera un **nouveau projet après la V1** ; les tests internes de sécurité et de conformité restent obligatoires avant V1.
+- **Monarque Connect est un cas d'étude**, sans migration autorisée. **Premier pilote réel G7 désigné : MonarQue Investment Circle**, après qualification technique G6 de Monarque Auth. Sa documentation et son développement peuvent précéder Auth V1; l'ancienne règle chronologique « projet créé après Auth V1 » est remplacée expressément par `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`. Les tests internes G6 restent obligatoires avant G7.
+- Pour MIC, voir `docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md`. Aucun login, passkey ou password MIC local ; MIC conserve rôles OWNER et ACL métier; `OWNER` n'est pas `realm-admin`.
 - Pour THYSLO, la séparation compte adulte global / profils enfant applicatifs est requise en conception ; aucune collecte réelle de données de mineurs sans validation préalable.
 
 ## Exigences de travail documentaire
