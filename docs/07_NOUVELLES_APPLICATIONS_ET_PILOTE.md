@@ -8,7 +8,7 @@
 
 - **GF-DEC-01 [VALIDÉ] :** les nouvelles applications nécessitant une identité s'intègrent nativement à Monarque Auth. Elles ne développent pas leur propre moteur de mots de passe ni de SSO global.
 - **GF-DEC-02 [VALIDÉ] :** toute application reste propriétaire de son domaine métier, notamment organisations, droits fins et profils contextuels.
-- **GF-DEC-03 [VALIDÉ] :** le premier pilote applicatif **réel** utilisera un nouveau projet créé **après la V1** de Monarque Auth ; projet, dates et langage non encore décidés.
+- **GF-DEC-03 [AMENDÉ LE 31/10/2026] :** le premier pilote applicatif réel G7 sera **MonarQue Investment Circle** (backend Rust API First + Leptos BFF). Son dépôt existe avant Auth V1 : la condition de création du projet après la V1 Auth est **supprimée pour ce pilote**. L'intégration réelle doit néanmoins **attendre la qualification G6 complète**. Voir `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`.
 - **GF-DEC-04 [VALIDÉ] :** Monarque Connect demeure le premier cas d'étude de compatibilité/migration, **pas** le pilote réel imposé.
 - **GF-DEC-05 [VALIDÉ] :** THYSLO est un cas concret de conception future, mais ne devient pas de facto le pilote choisi.
 
@@ -78,7 +78,7 @@ Exemple de liaison conceptuelle : `monarque_subject → thyslo_adult_user → th
 
 ## F. Décisions ouvertes
 
-- **OPEN-GF-01 :** identité du premier projet pilote post-V1, librement choisie après la V1.
+- **OPEN-GF-01 : RÉSOLU le 31/10/2026** — pilote G7 = MonarQue Investment Circle après G6, voir amendement 11.
 - **OPEN-GF-02 :** périmètre exact de la conformité V1 par plateforme (applications de référence, SDK/kit, certification).
 - **OPEN-GF-03 :** source de vérité de l'identifiant durable et politique des sujets pairwise.
 - **OPEN-GF-04 :** politique de durée, révocation et sessions locales/natives.
@@ -89,3 +89,11 @@ Exemple de liaison conceptuelle : `monarque_subject → thyslo_adult_user → th
 ## G. Référence v0.4
 
 Le contrat technique contraignant des nouveaux clients est arrêté dans `08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` : Authorization Code + PKCE, clients distincts par application/environnement, profils Web BFF et clients natifs, sujets `(issuer,sub)` et politique d'accès. Les jeux de tests et preuves sont dans `09_CRITERES_DE_QUALIFICATION_V1.md`. Les questions anciennes de la section F sont des éléments historiques ; les valeurs sont maintenant décidées ou qualifiées de prérequis factuels.
+
+## H. Contrat inter-dépôts 31 octobre 2026
+
+- `jupi-z/MonarQue-Investment-Circle-` : API métier Axum Rust autonome sans UI, Web Leptos BFF distinct; Auth consommé par OIDC, pas de moteur credential local.
+- `jupi-z/Monarque-Auth` : moteur Keycloak et control plane, identités globales, email vérifié, passkeys/MFA et SSO; aucune permission document/projet MIC.
+- La liaison `(issuer,subject)` → identifiant MIC est effectuée après invitation valide et vérification; l'email n'est pas un identifiant immuable.
+- L'intégration MIC est le pilote **G7**, et non un substitut aux clients de référence de qualification **G6**.
+- L'ancienne condition chronologique « application créée après V1 Auth » est remplacée explicitement par `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`.
