@@ -1,6 +1,6 @@
 # 05 — Qualification du choix Keycloak (ADR-001) — dossier historique actualisé v0.4
 
-**Statut :** protocole d'évaluation à réaliser ; **Keycloak non adopté**.  
+**Statut actualisé (31/10/2026) :** moteur **Keycloak ADOPTÉ** par la décision normative v0.4 du 18/10/2026, mais **POC, version effective et déploiement NON QUALIFIÉS**. La grille et les critères ci-dessous sont un protocole d'évaluation historique ; l'état actuel de décision est décrit dans `docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md`.  
 **Motif :** bénéficier d'un moteur de protocoles et de facteurs standardisés tout en conservant la maîtrise de l'hébergement et des données.  
 **Base documentaire :** guides officiels Keycloak et standards listés dans `06_SOURCES.md`.
 
