@@ -1,0 +1,49 @@
+# 13 — Ordre d'exécution séquentiel : Monarque Auth avant Investment Circle
+
+**Date : 31 octobre 2026**  
+**Statut : DÉCISION DU PROPRIÉTAIRE — adoptée**  
+**Organisation réelle : un seul développeur, assisté de Codex.**
+
+## Arbitrage
+
+**Un seul chantier de développement applicatif actif à la fois.**
+
+1. **Monarque Auth en premier** : finir et approuver le cahier normatif, réaliser les qualifications et le code du fournisseur d'identité et de son control plane, puis obtenir des preuves techniques de sa V1 via G6.
+2. **MonarQue Investment Circle en second** : ne pas ouvrir son chantier de code Rust/Leptos pendant la réalisation de Monarque Auth. Ses ADR, contrats API First, maquettes, tâches et études restent conservés, mais en attente.
+3. **Premier pilote inter-app G7** : MIC reste le premier pilote applicatif réel de Monarque Auth, après G6 et construction de la V1 MIC. Cette désignation **n'impose pas de développement parallèle**.
+4. **Aucune réécriture de l'authentification dans MIC** : il consommera Monarque Auth par OIDC/OAuth avec permissions métiers locales et `OWNER` propre au cercle.
+5. **Aucun code de financement dans MIC** ; cette décision ne modifie pas son périmètre juridique.
+
+## Parcours du développeur unique
+
+### Phase A — Spécification complète de Monarque Auth
+- Relire les décisions v0.4, l'amendement pilote MIC et la ratification Keycloak + NestJS/TypeScript.
+- Compléter les chapitres 00–27, modèles d'identités/données, protocoles, menaces, contrat d'intégration et procédures de reprise.
+- Exécuter et documenter les gates G0–G4 (y compris POC Keycloak) **sans déclarer acquise une preuve non produite**.
+- Obtenir le feu vert explicite G5 conformément à `AGENTS.md` avant d'implémenter du code applicatif.
+
+### Phase B — Construction de la V1 complète Monarque Auth
+- Moteur IAM **Keycloak** adopté, control plane **TypeScript/NestJS** séparé et base PostgreSQL dédiée.
+- Clients/tests de référence Web, Android/iOS, desktop, M2M pour les fonctionnalités revendiquées en V1.
+- Implémenter comptes globaux, passkeys/MFA, SSO, récupération, gouvernance, délégations, fédération, audits, maintenance et API d'intégration.
+- Tester la sécurité, l'infrastructure, sauvegarde/restauration, résilience et dégradation ; mesurer les objectifs d'exploitation.
+- **G6** : qualification technique avec preuves de test indépendantes de MIC. Pas d'affirmation de « V1 prête » sans satisfaction des critères.
+
+### Phase C — Investment Circle, après G6 Auth
+- Débloquer les issues de développement MIC **seulement après** clôture validée des prérequis Auth et disponibilité du contrat OIDC de référence.
+- Construire `mic-api` Rust/Axum headless, `mic-worker` et `mic-web` Leptos BFF indépendants, comme déjà architecturés.
+- Réaliser les tests complets MIC, puis **G7** comme premier pilote applicatif réel (après G6 Auth). G7 ne remplace aucun contrôle Auth.
+- Le choix des technologies ne change pas : **Keycloak + NestJS/TypeScript pour Auth ; Rust pour MIC**.
+
+## Discipline de travail avec Codex
+- À chaque étape : tâche GitHub traçable, état prévu/réalisé/testé, critères de sortie binaires, preuves CI et liens commit/PR.
+- Ne pas confondre « une étape documentaire terminée » avec « une application fonctionnelle ».
+- Ne pas lancer de modifications de code dans MIC par commodité pendant la réalisation Auth.
+- Les besoins d'intégration de MIC peuvent être **lus** pour vérifier le contrat Auth, mais toute adaptation est documentée côté Auth en attendant la Phase C.
+- Ne pas installer/qualifier Auth comme « production multi-app » sur le seul KVM2 déjà partagé sans vérifier l'exigence OPS-102 et les tests de disponibilité ; aucune infrastructure ni résultat ne sont supposés opérationnels.
+
+## Relations entre décisions
+- Le nouvel ordre **remplace** toutes les recommandations précédentes de développement *en parallèle*.
+- Il ne change pas ADR Auth ARCH-001/002, la ratification `docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md`, les gates G0–G7 ni la nomination de MIC comme pilote G7.
+- Il ne change pas les ADR MIC 017–020 ; seul le **calendrier d'exécution** est modifié.
+- Les enjeux réglementaires sont suivis séparément de l'ingénierie ; cette feuille de route ne certifie pas un déploiement légal.
