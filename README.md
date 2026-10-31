@@ -16,6 +16,12 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 
 [Décision de ratification de la stack](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md)
 
+## Priorité de réalisation — développeur unique + Codex
+
+**La construction est séquentielle : Monarque Auth en premier, Investment Circle ensuite.** Aucun développement applicatif MIC n'est prévu en parallèle. Terminer les spécifications, les gates G0–G5, puis le code et la qualification **G6** de Monarque Auth ; seulement après, construire Investment Circle et effectuer son pilote réel **G7**.
+
+Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles techniques : [décision de priorisation](docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md).
+
 ## Décisions déjà confirmées
 
 - **Compte global** pour les personnes, avec profils et autorisations propres à chaque application.
@@ -42,6 +48,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 | [05 — Évaluation de Keycloak](docs/05_EVALUATION_KEYCLOAK.md) | Critères de comparaison, preuves POC et décision finale |
 | [06 — Sources](docs/06_SOURCES.md) | Standards, documentation officielle et sources projet |
 | [07 — Nouvelles applications et pilote](docs/07_NOUVELLES_APPLICATIONS_ET_PILOTE.md) | Contrat greenfield, THYSLO, qualification V1 puis pilote |
+| [13 — Priorité séquentielle Auth avant MIC](docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md) | Un développeur + Codex, G6 Auth avant construction MIC et pilote G7 |
 | [12 — Stack technologique ratifiée](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md) | Confirmation Keycloak + NestJS/TypeScript, client MIC Rust |
 | [10 — Contrat d'intégration Investment Circle](docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md) | API headless, OIDC/BFF et frontières des données avec MIC |
 | **[11 — Amendement pilote G7 MIC](docs/11_AMENDEMENT_G7_PILOTE_MIC.md)** | **Remplace explicitement la condition chronologique « projet créé après Auth V1 » ; ne remplace pas G6** |
