@@ -6,6 +6,16 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 
 > **Ce dépôt contient pour l'instant uniquement des spécifications.** Aucune version du service, de Keycloak ou de la console n'est déployée ni qualifiée. Le développement n'est pas autorisé avant validation explicite du cahier d'architecture normatif.
 
+## Stack technologique ratifiée — 31 octobre 2026
+
+- **IAM : Keycloak**, moteur autonome d'identité, OIDC/SSO et facteurs d'authentification.
+- **Control plane : NestJS + TypeScript**, monolithe modulaire propriétaire de gouvernance et des accès globaux.
+- **Persistance : PostgreSQL distinct** pour Keycloak et le control plane.
+- **Client pilote : MonarQue Investment Circle**, API Rust/Axum headless et Web Rust/Leptos + BFF ; sans authentification locale propriétaire.
+- **Statut de l'exécution :** aucune version de Monarque Auth n'est pour autant implémentée ou qualifiée. Les gates documentaires et les essais de sécurité restent exigés.
+
+[Décision de ratification de la stack](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md)
+
 ## Décisions déjà confirmées
 
 - **Compte global** pour les personnes, avec profils et autorisations propres à chaque application.
@@ -32,6 +42,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 | [05 — Évaluation de Keycloak](docs/05_EVALUATION_KEYCLOAK.md) | Critères de comparaison, preuves POC et décision finale |
 | [06 — Sources](docs/06_SOURCES.md) | Standards, documentation officielle et sources projet |
 | [07 — Nouvelles applications et pilote](docs/07_NOUVELLES_APPLICATIONS_ET_PILOTE.md) | Contrat greenfield, THYSLO, qualification V1 puis pilote |
+| [12 — Stack technologique ratifiée](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md) | Confirmation Keycloak + NestJS/TypeScript, client MIC Rust |
 | [10 — Contrat d'intégration Investment Circle](docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md) | API headless, OIDC/BFF et frontières des données avec MIC |
 | **[11 — Amendement pilote G7 MIC](docs/11_AMENDEMENT_G7_PILOTE_MIC.md)** | **Remplace explicitement la condition chronologique « projet créé après Auth V1 » ; ne remplace pas G6** |
 | **[08 — Décisions adoptées](docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md)** | **Architecture, versions, standards, comptes, sécurité, infrastructure** — prévaut sur les anciennes propositions |
