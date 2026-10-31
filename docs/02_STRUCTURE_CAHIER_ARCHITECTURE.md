@@ -90,3 +90,7 @@ Les chapitres **09, 10, 12, 13, 14, 17, 25 et 26** doivent inclure :
 ## Complément v0.4 — décisions déléguées
 
 Les 28 chapitres restent **à rédiger intégralement** ; chaque chapitre DOIT intégrer les décisions adoptées dans [`08_DECISIONS_ARCHITECTURALES_ADOPTEES.md`](08_DECISIONS_ARCHITECTURALES_ADOPTEES.md) et les preuves obligatoires de [`09_CRITERES_DE_QUALIFICATION_V1.md`](09_CRITERES_DE_QUALIFICATION_V1.md). L'adoption de Keycloak n'annule pas les exigences de revue et d'approbation finale du cahier.
+
+## Réalisation documentaire du 31 octobre 2026
+
+Les 28 chapitres 00–27 existent maintenant sous `docs/normatif-v1/` au statut de **PROJETS NORMATIFS EN ATTENTE DE REVUE G1**, complétés par annexes API, modèle conceptuel et déploiement. Leurs URLs sont répertoriées dans [l'index](normatif-v1/README.md). L'existence des documents ne remplace pas la production de l'OpenAPI exécutable, les revues, le POC G2, l'audit G4 ou l'approbation G5. Voir `docs/14_...`, `15_...`, `16_...`.
