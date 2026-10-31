@@ -15,6 +15,16 @@
 - Ne pas transformer un statut `[PROPOSÉ]` ou `[OUVERT]` en `[VALIDÉ]` sans confirmation explicite. Ne pas présenter des exigences prévues comme des fonctionnalités livrées.
 - Les documents de cadrage sont **une base préliminaire**, pas encore les 28 chapitres définitifs ni une preuve de conformité technique ou juridique.
 
+## Priorités normatives Full API et G5
+
+- **Dernière décision du propriétaire (31/10/2026)** : Full API obligatoire, aucune dépendance fonctionnelle du control plane NestJS à la console Next.js ; la console est un client. Toutes les opérations V1 administratives doivent être disponibles via API protégée, dans les limites RBAC et MFA, et testées sans frontend. Les protocoles Keycloak et le parcours de login humain restent distincts.
+- **Lire `docs/normatif-v1/README.md` et les 28 chapitres**, les annexes A/B/C et les décisions `docs/14_...`, `15_...`, `16_...` avant toute implémentation.
+- Les 28 chapitres **rédigés** ont le statut **PROJET À APPROUVER EN G1** : rédiger ne signifie ni APPROVED ni VERIFIED. OpenAPI et schémas conceptuels doivent encore être figés en G1.
+- Le serveur initial est un **VPS Debian KVM2 Hostinger partagé avec HappiGuest et les sites du groupe**; ne rien installer/redémarrer à l'aveugle; zéro nouveau serveur payé avant **mars 2027**, budget additionnel <100 USD/mois.
+- **OPS-102 non rempli** par un seul hôte. Aucune exception autorisée par le seul choix de budget/date; documenter en risque ouvert, demander autorisation spécifique de dérogation interne si lancement multi-app réel prévu avant HA.
+- **Échéance visée** : 31 janvier 2027, sans affirmation de faisabilité non mesurée. Tests disponibles Android/Windows/Linux; ne pas déclarer iOS validé sans essais représentatifs.
+- **AUCUN CODE APPLICATIF AVANT G5**, ni dans Auth ni dans MIC. POC technique G2 documentaire/expérimental autorisé selon procédure des gates, avec comptes fictifs.
+
 ## Frontières non négociables
 
 - Monarque Auth possède le **compte global et l'authentification commune** ; chaque application conserve les organisations métier, profils contextuels, appartenances, ressources et permissions fines.
