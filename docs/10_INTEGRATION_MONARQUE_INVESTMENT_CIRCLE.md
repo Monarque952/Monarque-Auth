@@ -57,6 +57,10 @@ Permettre au portail **MonarQue Investment Circle (MIC)**, V1 complète sans MVP
 - Nouvelle connexion pendant panne Auth échoue; API headless et outbox continuent autant que sûr.
 - Restaurations, anti-CSRF, tests des PDF privés, OAuth PKCE et logs.
 
+## Séquencement validé pour un développeur unique
+
+**Monarque Auth d'abord, Investment Circle ensuite.** Aucun code MIC ne sera développé en parallèle de la V1 Auth. La description de l'intégration MIC est un **contrat de référence** pendant la conception/qualification Auth G0–G6 ; elle ne commande pas de démarrer le dépôt Rust. Après G6 qualifié, développement MIC, puis pilote G7. Référence : `docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md`.
+
 ## Gouvernance de réalisation
 - **Aucun code Auth autorisé avant G5** selon `AGENTS.md`; la décision utilisateur approuve l'**intégration**, pas la réussite des tests G0–G4.
 - MIC peut construire son API Rust et la tester avec issuer OIDC synthétique strictement isolé et non déployé comme auth de production; ne pas laisser de bypass debug.
