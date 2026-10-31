@@ -1,5 +1,13 @@
 # AGENTS.md — Monarque Auth
 
+## Ordre de développement imposé
+
+- **Projet actif : Monarque Auth uniquement**. Le propriétaire travaille seul avec Codex et a expressément exclu toute implémentation en parallèle d'Investment Circle.
+- Après les prérequis documentaires et techniques G0–G5, concentrer les livraisons de code sur la V1 **complète** Monarque Auth (Keycloak + NestJS/TypeScript), puis qualification G6.
+- Aucun code MIC (Rust/Axum/Leptos) avant qualification G6. Les éventuels clients OIDC de référence destinés aux tests G6 appartiennent aux tests **Monarque Auth**, pas au produit MIC.
+- Ensuite seulement, commencer le développement MIC et le pilote G7 selon `docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md`.
+- Ne jamais qualifier Auth de « terminé » sur la seule base d'une spécification ou d'un build.
+
 ## Statut et autorité des décisions
 
 - Ce dépôt est en **phase de spécification**. Aucun code applicatif, infrastructure exécutable, dépendance ni configuration de production ne DOIT être ajouté avant **un feu vert explicite du propriétaire** après validation du cahier d'architecture.
