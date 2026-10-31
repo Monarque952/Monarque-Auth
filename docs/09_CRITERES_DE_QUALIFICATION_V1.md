@@ -24,7 +24,7 @@
 | **G4** | Matrice des privilèges console, juridiction/données, budget et hébergement réels, DNS/SMTP, modèle de menace, secrets, sauvegardes/restore, runbooks et cible SLO/RPO/RTO approuvés. | Pas de production avec identités réelles. |
 | **G5** | Feu vert explicite après G0–G4 ; plan de développement incrémental, traçabilité, CI et critères d'acceptation. | Aucun code applicatif avant G5. |
 | **G6** | Qualification technique de la V1 sur environnement isolé, clients tests et données synthétiques. | Pas de déclaration de V1 prête sans preuves. |
-| **G7** | Nouvelle application réelle après V1 ; test d'intégration, retours développeurs, déploiement et droits. | Pilote ne remplace pas G6. |
+| **G7** | **MonarQue Investment Circle** est le premier pilote applicatif réel désigné (amendement 31/10/2026), avec tests OIDC/BFF, droits MIC, révocation, sécurité; pilote uniquement après G6. | Pilote ne remplace pas G6 ; dépôt MIC existant avant V1 Auth explicitement admis. |
 
 ## 3. Jeux de tests obligatoires avant G6
 
@@ -50,6 +50,17 @@
 - Sauvegarde/restauration démontrée ; RPO/RTO observés comparés aux cibles (15 min et 60 min) sur infrastructure représentative ; sinon **No-Go production**.
 - En production réelle : multi-nœuds Keycloak, protections DB et point d'entrée, sécurité de la console, analyse de confidentialité et avis juridique concernant localisation/transferts réalisés.
 - Le propriétaire décide explicitement `APPROVED` ou `REJECTED` avant la construction et avant l'activation de tout trafic réel.
+
+## 4 bis. Critères additionnels du pilote G7 — MonarQue Investment Circle
+
+- Contrat `docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md` approuvé; client BFF Web confidentiel, API audience MIC et service M2M éventuel correctement enregistrés par environnement.
+- Flux Authorization Code + PKCE S256, `state`/`nonce` et vérification de `issuer/audience`; tokens gardés côté serveur Web.
+- Identité Auth existante sans invitation MIC => interdiction totale d'accéder aux projets et documents.
+- Association `(issuer, subject)` sûre; `email_verified` contrôlé sans relier deux comptes par seule égalité d'adresse email.
+- Rôle `OWNER` de MIC ne confère aucun privilège `realm-admin` Auth; DG/MEMBER restent permissions locales et révocables.
+- Révocation MIC n'affecte pas les autres applications; suspension globale Auth a un effet borné et observé.
+- Panne IdP : échec des nouveaux logins, API Rust MIC reste exécutable en mode headless; opérations critiques refuse-fermées.
+- G6 Auth doit avoir des preuves indépendantes des tests MIC; les documents de cadrage G0–G5 et les exigences de production Auth OPS-102/103 ne sont pas assouplis.
 
 ## 5. Prérequis réels non inventables
 
