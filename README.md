@@ -18,7 +18,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 - **Keycloak est retenu comme moteur IAM** ; sa version, son déploiement et sa sécurité restent soumis aux gates de qualification. Les contrats publics doivent rester indépendants des structures internes du moteur.
 - **Nouvelles applications : intégration native** dès leur conception. Applications existantes : stratégie de transition distincte.
 - **Monarque Connect** est le cas prioritaire d'étude de compatibilité, **pas** la première migration ni le premier pilote réel.
-- **Premier pilote applicatif réel : une nouvelle application développée après Monarque Auth V1**, distincte des tests de sécurité et de conformité obligatoires avant la V1.
+- **Premier pilote applicatif réel : MonarQue Investment Circle**, application greenfield API First Rust, avec connexion OIDC via BFF et autorisations métier locales. Le pilote G7 commencera **uniquement après qualification technique G6** de Monarque Auth ; la condition antérieure exigeant un dépôt créé après la V1 est explicitement remplacée par l'amendement du 31/10/2026.
 - **THYSLO** constitue un cas de conception futur ; comptes adultes dans Monarque Auth, profils enfants et autorisations parentales dans THYSLO, sous réserve des validations nécessaires.
 
 ## Documentation
@@ -32,8 +32,12 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 | [05 — Évaluation de Keycloak](docs/05_EVALUATION_KEYCLOAK.md) | Critères de comparaison, preuves POC et décision finale |
 | [06 — Sources](docs/06_SOURCES.md) | Standards, documentation officielle et sources projet |
 | [07 — Nouvelles applications et pilote](docs/07_NOUVELLES_APPLICATIONS_ET_PILOTE.md) | Contrat greenfield, THYSLO, qualification V1 puis pilote |
+| [10 — Contrat d'intégration Investment Circle](docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md) | API headless, OIDC/BFF et frontières des données avec MIC |
+| **[11 — Amendement pilote G7 MIC](docs/11_AMENDEMENT_G7_PILOTE_MIC.md)** | **Remplace explicitement la condition chronologique « projet créé après Auth V1 » ; ne remplace pas G6** |
 | **[08 — Décisions adoptées](docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md)** | **Architecture, versions, standards, comptes, sécurité, infrastructure** — prévaut sur les anciennes propositions |
 | [09 — Qualification V1](docs/09_CRITERES_DE_QUALIFICATION_V1.md) | Gates G0–G7, preuves de conformité, Go/No-Go |
+
+**Précédence au 31/10/2026 :** les documents 10–11 sont normatifs **uniquement sur le contrat MIC et l'identité du pilote G7**. Les décisions 08 et critères 09 restent normatifs pour tout autre domaine. Aucun logiciel Auth n'est encore livré.
 
 **Sémantique des documents :** `[VALIDÉ]` = décision confirmée ; `[PROPOSÉ]` = exigence technique encore soumise à approbation ; `[OUVERT]` = décision à prendre ; `[À VÉRIFIER]` = point sans preuve suffisante.
 
