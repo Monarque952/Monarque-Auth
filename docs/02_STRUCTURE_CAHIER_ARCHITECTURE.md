@@ -81,7 +81,7 @@ Les chapitres **09, 10, 12, 13, 14, 17, 25 et 26** doivent inclure :
 - les sessions côté application et la réponse aux suspensions/révocations globales, y compris limites hors ligne ;
 - la séparation entre compte parental global et profil enfant local pour les produits comme THYSLO, sans transfert superflu de données de mineurs ;
 - des exemples de contrats OpenAPI et tests de conformité par plateforme ;
-- deux jalons distincts : qualification technique de Monarque Auth V1 **avant** tout pilote réel, puis essai d'intégration sur **un nouveau projet créé après cette V1**.
+- deux jalons distincts : qualification technique G6 de Monarque Auth V1 **avant** tout pilote réel, puis premier pilote réel G7 sur **MonarQue Investment Circle** (dépôt déjà existant, mais intégration réelle seulement après G6), selon l'amendement explicite `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`.
 
 **GATE-DOC-10 — Greenfield :** parcours nominal et négatif d'une nouvelle application décrit et testable sans système d'authentification propriétaire parallèle.
 
