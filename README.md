@@ -59,6 +59,23 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 
 **Sémantique des documents :** `[VALIDÉ]` = décision confirmée ; `[PROPOSÉ]` = exigence technique encore soumise à approbation ; `[OUVERT]` = décision à prendre ; `[À VÉRIFIER]` = point sans preuve suffisante.
 
+## Nouveau cadrage V1 — décisions du 31 octobre 2026
+
+**Full API First est une exigence non négociable.** Keycloak fournit l'IAM et les protocoles OIDC/OAuth, tandis que le control plane **NestJS/TypeScript est un backend totalement autonome**. Toutes les fonctions métier et d'administration sont accessibles par API sécurisée, sans nécessiter la console Next.js. Les pages de connexion OIDC interactives du moteur IAM restent possibles pour l'authentification humaine. La console est un **client facultatif**, pas une dépendance du backend.
+
+**Hébergement initial :** VPS Hostinger KVM2 Debian existant, partagé avec MonarQue Group et HappiGuest, aucun nouveau serveur financé avant mars 2027, budget additionnel <100 USD/mois. **Domaine :** `auth.monarquegrp.com` (DNS/TLS à vérifier). Hostinger Mail, bilinguisme français/anglais, compte global minimal, administrateur central unique, recovery renforcé. **Objectif V1 :** avant le 31 janvier 2027, non garanti.
+
+**Limite majeure :** la topologie sur un seul VPS ne satisfait pas la haute disponibilité de la décision OPS-102. G2/G4 doivent en mesurer les conséquences ; toute exception pour les comptes réels multi-applications requiert un accord distinct et explicite. Aucun SLA 99,9 % / RPO 15min / RTO 60min n'est prouvé.
+
+### Documents de cadrage du 31 octobre
+
+- [**Cahier normatif 00–27 : 28 chapitres de travail**](docs/normatif-v1/README.md), avec annexes des API, données, topology et tests. **Non encore approuvé en G1.**
+- [Décisions détaillées de produit et budget](docs/14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md).
+- [ADR Full API / VPS mono-hôte / risque OPS-102](docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md).
+- [Gates et objectif du 31 janvier 2027](docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md).
+
+**Ordre de travail :** revue normative G1 → POC Keycloak G2 + étude Connect G3 + audit VPS G4 → autorisation écrite G5 → développement complet Auth → qualification G6 → seulement ensuite développement MIC et pilote G7. **Pas de code applicatif avant G5.**
+
 ## Gouvernance et démarrage du code
 
 1. Transformer le cadrage en **cahier normatif complet**, sans mélanger les exigences approuvées et les choix non décidés.
