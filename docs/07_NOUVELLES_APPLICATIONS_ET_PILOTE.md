@@ -52,8 +52,8 @@ Exemple de liaison conceptuelle : `monarque_subject → thyslo_adult_user → th
 - Tests de fonctionnement de la console, contrôle des droits administratifs, audit, démarrage à partir d'une infrastructure vierge et rollback.
 - Tests sur un environnement de préproduction avec identités fictives ; preuves CI et rapports de sécurité ; aucune ouverture avec données réelles sans gouvernance complémentaire.
 
-**G7 — Pilote applicatif nouveau APRÈS la V1 :**
-- Choisir un nouveau projet sans obligations particulières non encore qualifiées (par exemple profils de mineurs) pour minimiser les risques de validation.
+**G7 — Pilote réel MonarQue Investment Circle APRÈS G6 :**
+- Utiliser **MonarQue Investment Circle**, projet greenfield déjà choisi, sans module de collecte ni profil enfant ; le dépôt peut précéder Auth V1, mais la qualification G6 doit être prouvée avant pilote réel.
 - Enregistrer le client et configurer le flux standard, sans réimplémenter les credentials ni le serveur d'authentification.
 - Tester création de compte, SSO multi-app compatibles, logout local/global, refus d'accès non accordé, suspension et audit.
 - Vérifier le déploiement, l'observabilité, la documentation d'intégration, les mises à jour et les performances observées.
