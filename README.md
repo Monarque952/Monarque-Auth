@@ -33,7 +33,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 - **Code et infrastructure maîtrisés**, hébergement VPS/serveur dédié, sécurité, confidentialité, fiabilité et évolutivité comme exigences prioritaires.
 - **Keycloak est retenu comme moteur IAM** ; sa version, son déploiement et sa sécurité restent soumis aux gates de qualification. Les contrats publics doivent rester indépendants des structures internes du moteur.
 - **Nouvelles applications : intégration native** dès leur conception. Applications existantes : stratégie de transition distincte.
-- **Monarque Connect** est le cas prioritaire d'étude de compatibilité, **pas** la première migration ni le premier pilote réel.
+- **SIPER** est le premier consommateur applicatif retenu pour valider Monarque Auth ; Monarque Connect reste un cas d'étude d'intégration ultérieur.
 - **Premier pilote applicatif réel : MonarQue Investment Circle**, application greenfield API First Rust, avec connexion OIDC via BFF et autorisations métier locales. Le pilote G7 commencera **uniquement après qualification technique G6** de Monarque Auth ; la condition antérieure exigeant un dépôt créé après la V1 est explicitement remplacée par l'amendement du 31/10/2026.
 - **THYSLO** constitue un cas de conception futur ; comptes adultes dans Monarque Auth, profils enfants et autorisations parentales dans THYSLO, sous réserve des validations nécessaires.
 
@@ -48,7 +48,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 | [05 — Évaluation de Keycloak](docs/05_EVALUATION_KEYCLOAK.md) | Critères de comparaison, preuves POC et décision finale |
 | [06 — Sources](docs/06_SOURCES.md) | Standards, documentation officielle et sources projet |
 | [07 — Nouvelles applications et pilote](docs/07_NOUVELLES_APPLICATIONS_ET_PILOTE.md) | Contrat greenfield, THYSLO, qualification V1 puis pilote |
-| [13 — Priorité séquentielle Auth avant MIC](docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md) | Un développeur + Codex, G6 Auth avant construction MIC et pilote G7 |
+| [17 — Priorité SIPER premier consommateur](docs/17_PRIORITE_SIPER_PREMIER_CONSOMMATEUR.md) | SIPER devient le premier consommateur de Monarque Auth |
 | [12 — Stack technologique ratifiée](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md) | Confirmation Keycloak + NestJS/TypeScript, client MIC Rust |
 | [10 — Contrat d'intégration Investment Circle](docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md) | API headless, OIDC/BFF et frontières des données avec MIC |
 | **[11 — Amendement pilote G7 MIC](docs/11_AMENDEMENT_G7_PILOTE_MIC.md)** | **Remplace explicitement la condition chronologique « projet créé après Auth V1 » ; ne remplace pas G6** |
