@@ -1,4 +1,6 @@
-# 13 — Ordre d'exécution séquentiel : Monarque Auth avant Investment Circle
+# 13 — Ordre d'exécution séquentiel : Monarque Auth avant les consommateurs applicatifs
+
+> **Amendement ultérieur :** le document 17 désigne SIPER comme premier consommateur de Monarque Auth. Les passages donnant à MIC la priorité de pilote sont remplacés par cet amendement.
 
 **Date : 31 octobre 2026**  
 **Statut : DÉCISION DU PROPRIÉTAIRE — adoptée**  
@@ -9,8 +11,8 @@
 **Un seul chantier de développement applicatif actif à la fois.**
 
 1. **Monarque Auth en premier** : finir et approuver le cahier normatif, réaliser les qualifications et le code du fournisseur d'identité et de son control plane, puis obtenir des preuves techniques de sa V1 via G6.
-2. **MonarQue Investment Circle en second** : ne pas ouvrir son chantier de code Rust/Leptos pendant la réalisation de Monarque Auth. Ses ADR, contrats API First, maquettes, tâches et études restent conservés, mais en attente.
-3. **Premier pilote inter-app G7** : MIC reste le premier pilote applicatif réel de Monarque Auth, après G6 et construction de la V1 MIC. Cette désignation **n'impose pas de développement parallèle**.
+2. **SIPER en premier consommateur** : après G6 Auth, réaliser son intégration OIDC et sa qualification. Investment Circle vient ensuite ; ne pas ouvrir son chantier de code Rust/Leptos avant cette étape. Ses ADR, contrats API First, maquettes, tâches et études restent conservés, mais en attente.
+3. **Premier consommateur applicatif** : SIPER est le premier cas réel d'intégration après G6. MIC devient un consommateur ultérieur. Cette désignation **n'impose pas de développement parallèle**.
 4. **Aucune réécriture de l'authentification dans MIC** : il consommera Monarque Auth par OIDC/OAuth avec permissions métiers locales et `OWNER` propre au cercle.
 5. **Aucun code de financement dans MIC** ; cette décision ne modifie pas son périmètre juridique.
 
