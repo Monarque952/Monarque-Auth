@@ -11,14 +11,14 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 - **IAM : Keycloak**, moteur autonome d'identité, OIDC/SSO et facteurs d'authentification.
 - **Control plane : NestJS + TypeScript**, monolithe modulaire propriétaire de gouvernance et des accès globaux.
 - **Persistance : PostgreSQL distinct** pour Keycloak et le control plane.
-- **Client pilote : MonarQue Investment Circle**, API Rust/Axum headless et Web Rust/Leptos + BFF ; sans authentification locale propriétaire.
+- **Premier consommateur : SIPER**, service autonome de gestion du personnel ; MonarQue Investment Circle sera intégré ultérieurement. Les applications consomment Monarque Auth via OIDC/OAuth et ne possèdent pas d'authentification locale concurrente.
 - **Statut de l'exécution :** aucune version de Monarque Auth n'est pour autant implémentée ou qualifiée. Les gates documentaires et les essais de sécurité restent exigés.
 
 [Décision de ratification de la stack](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md)
 
 ## Priorité de réalisation — développeur unique + Codex
 
-**La construction est séquentielle : Monarque Auth en premier, Investment Circle ensuite.** Aucun développement applicatif MIC n'est prévu en parallèle. Terminer les spécifications, les gates G0–G5, puis le code et la qualification **G6** de Monarque Auth ; seulement après, construire Investment Circle et effectuer son pilote réel **G7**.
+**La construction est séquentielle : Monarque Auth en premier, SIPER comme premier consommateur, puis extension progressive à Investment Circle, Monarque Connect et aux autres produits.** Terminer les spécifications, les gates G0–G5, puis le code et la qualification **G6** de Monarque Auth ; seulement après, construire Investment Circle et effectuer son pilote réel **G7**.
 
 Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles techniques : [décision de priorisation](docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md).
 
@@ -34,7 +34,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 - **Keycloak est retenu comme moteur IAM** ; sa version, son déploiement et sa sécurité restent soumis aux gates de qualification. Les contrats publics doivent rester indépendants des structures internes du moteur.
 - **Nouvelles applications : intégration native** dès leur conception. Applications existantes : stratégie de transition distincte.
 - **SIPER** est le premier consommateur applicatif retenu pour valider Monarque Auth ; Monarque Connect reste un cas d'étude d'intégration ultérieur.
-- **Premier pilote applicatif réel : MonarQue Investment Circle**, application greenfield API First Rust, avec connexion OIDC via BFF et autorisations métier locales. Le pilote G7 commencera **uniquement après qualification technique G6** de Monarque Auth ; la condition antérieure exigeant un dépôt créé après la V1 est explicitement remplacée par l'amendement du 31/10/2026.
+- **SIPER est le premier consommateur applicatif réel** après qualification technique G6 de Monarque Auth. Investment Circle reste le consommateur suivant selon son propre contrat OIDC.
 - **THYSLO** constitue un cas de conception futur ; comptes adultes dans Monarque Auth, profils enfants et autorisations parentales dans THYSLO, sous réserve des validations nécessaires.
 
 ## Documentation
@@ -55,7 +55,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 | **[08 — Décisions adoptées](docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md)** | **Architecture, versions, standards, comptes, sécurité, infrastructure** — prévaut sur les anciennes propositions |
 | [09 — Qualification V1](docs/09_CRITERES_DE_QUALIFICATION_V1.md) | Gates G0–G7, preuves de conformité, Go/No-Go |
 
-**Précédence au 31/10/2026 :** les documents 10–11 sont normatifs **uniquement sur le contrat MIC et l'identité du pilote G7**. Les décisions 08 et critères 09 restent normatifs pour tout autre domaine. Aucun logiciel Auth n'est encore livré.
+**Précédence au 18/12/2026 :** le document 17 désigne SIPER comme premier consommateur. Les documents 10–11 restent normatifs pour le contrat MIC, mais leur priorité de pilote est remplacée par le document 17. Les décisions 08 et critères 09 restent normatifs pour tout autre domaine. Aucun logiciel Auth n'est encore livré.
 
 **Sémantique des documents :** `[VALIDÉ]` = décision confirmée ; `[PROPOSÉ]` = exigence technique encore soumise à approbation ; `[OUVERT]` = décision à prendre ; `[À VÉRIFIER]` = point sans preuve suffisante.
 
