@@ -273,6 +273,40 @@ async function assertPkceRejected(browser, url, username, password, scenario) {
   }
 }
 
+async function assertDisabledLoginRejected(browser, client, username, password) {
+  const verifier = randomSecret();
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const url = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  for (const [key, value] of Object.entries({
+    client_id: client.clientId,
+    response_type: 'code',
+    redirect_uri: client.redirectUri,
+    scope: 'openid',
+    state: randomSecret(),
+    nonce: randomSecret(),
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+  })) url.searchParams.set(key, value);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const callback = waitForCallback(5000);
+  await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+  if (await page.locator('#username').count()) {
+    await page.locator('#username').fill(username);
+    await page.locator('#password').fill(password);
+    await page.locator('#kc-login').click();
+  }
+  let callbackParams;
+  try { callbackParams = await callback; } catch { /* Disabled account remains on Keycloak's error page. */ }
+  callbackWaiter = undefined;
+  const body = (await page.locator('body').innerText()).slice(0, 500);
+  await context.close();
+  if (callbackParams?.get('code')) fail('G2-KC-11', 'disabled synthetic user completed login');
+  if (!callbackParams?.get('error') && !/disabled|invalid|error|désactivé|invalide/i.test(body)) {
+    fail('G2-KC-11', `disabled-user login did not reach an explicit rejection: ${body}`);
+  }
+}
+
 const callbackServer = createServer((req, res) => {
   const url = new URL(req.url, redirectUri);
   if (url.pathname !== '/callback' || !callbackWaiter) {
@@ -501,6 +535,27 @@ try {
   await verifyIdToken(first.tokens.id_token, humanA.clientId, first.claims.nonce);
   await verifyIdToken(afterRotation.tokens.id_token, humanA.clientId, afterRotation.claims.nonce);
   record('G2-KC-09', 'new ID Token uses the higher-priority signing key; JWKS retains both keys and validates tokens on each key');
+
+  const identityIssuer = first.claims.iss;
+  const identitySubject = first.claims.sub;
+  const provisionedUser = await admin(`/realms/${realm}/users/${humanWithGrant.id}`);
+  if (!identityIssuer || !identitySubject || provisionedUser.id !== humanWithGrant.id || provisionedUser.emailVerified !== true) {
+    fail('G2-KC-11', 'Admin REST user lookup or the (issuer, subject) identity tuple was incomplete');
+  }
+  await admin(`/realms/${realm}/users/${humanWithGrant.id}`, {
+    method: 'PUT',
+    body: { enabled: false },
+  }, [204]);
+  const suspendedUser = await admin(`/realms/${realm}/users/${humanWithGrant.id}`);
+  if (suspendedUser.enabled !== false) fail('G2-KC-11', 'Admin REST suspension was not persisted');
+  await assertDisabledLoginRejected(browser, humanA, 'synthetic-employee-granted', loginPassword);
+  await admin(`/realms/${realm}/users/${humanWithGrant.id}`, {
+    method: 'PUT',
+    body: { enabled: true },
+  }, [204]);
+  const reactivatedUser = await admin(`/realms/${realm}/users/${humanWithGrant.id}`);
+  if (reactivatedUser.enabled !== true) fail('G2-KC-11', 'Admin REST reactivation was not persisted');
+  record('G2-KC-11', 'Admin REST lookup, suspension, denied login and reactivation verified; identity tuple is (issuer, subject)');
 
   const summary = {
     result: 'PASS',
