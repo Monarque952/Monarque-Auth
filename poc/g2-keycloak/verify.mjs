@@ -242,6 +242,37 @@ async function authorize(browser, client, username, password) {
   return { tokens: exchange.body, claims };
 }
 
+async function assertPkceRejected(browser, url, username, password, scenario) {
+  const initialResponse = await request(url.toString());
+  if (initialResponse.status >= 400) return;
+
+  // Authorization endpoints commonly redirect to login before the browser has
+  // authenticated. Complete that journey before deciding whether PKCE was enforced.
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const callback = waitForCallback(5000);
+  await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+  if (await page.locator('#username').count()) {
+    await page.locator('#username').fill(username);
+    await page.locator('#password').fill(password);
+    await page.locator('#kc-login').click();
+  }
+  let callbackParams;
+  try {
+    callbackParams = await callback;
+  } catch {
+    // A rejected request remains on Keycloak's error page without a callback.
+  }
+  callbackWaiter = undefined;
+  const pageUrl = page.url();
+  const body = (await page.locator('body').innerText()).slice(0, 500);
+  await context.close();
+  if (callbackParams?.get('code')) fail('G2-KC-03', `authorization code was issued after login for ${scenario}`);
+  if (!callbackParams?.get('error') && !/error|invalid|rejected|erreur/i.test(body)) {
+    fail('G2-KC-03', `${scenario} did not reach a clear rejection state at ${new URL(pageUrl).pathname}: ${body}`);
+  }
+}
+
 const callbackServer = createServer((req, res) => {
   const url = new URL(req.url, redirectUri);
   if (url.pathname !== '/callback' || !callbackWaiter) {
@@ -409,43 +440,12 @@ try {
   for (const [key, value] of Object.entries({ client_id: humanA.clientId, response_type: 'code', redirect_uri: humanA.redirectUri, scope: 'openid', state: randomSecret() })) {
     noPkce.searchParams.set(key, value);
   }
-  const pkceResponse = await request(noPkce.toString());
   const plainPkce = new URL(noPkce);
   plainPkce.searchParams.set('code_challenge', randomSecret());
   plainPkce.searchParams.set('code_challenge_method', 'plain');
-  const plainPkceResponse = await request(plainPkce.toString());
-  if (plainPkceResponse.status < 400) fail('G2-KC-03', 'authorization request using plain PKCE was not rejected');
-  if (pkceResponse.status >= 400) {
-    record('G2-KC-03', 'unregistered redirect, PKCE omission, wrong issuer/audience and nonce were rejected');
-  } else {
-    // A redirect to the login page is not evidence that PKCE is enforced. Complete
-    // the synthetic user journey and assert that no authorization code reaches
-    // the registered callback when the original request omitted PKCE.
-    const noPkceBrowser = await browser.newContext();
-    const noPkcePage = await noPkceBrowser.newPage();
-    const noPkceCallback = waitForCallback(5000);
-    await noPkcePage.goto(noPkce.toString(), { waitUntil: 'domcontentloaded' });
-    if (await noPkcePage.locator('#username').count()) {
-      await noPkcePage.locator('#username').fill('synthetic-employee-granted');
-      await noPkcePage.locator('#password').fill(loginPassword);
-      await noPkcePage.locator('#kc-login').click();
-    }
-    let noPkceCallbackParams;
-    try {
-      noPkceCallbackParams = await noPkceCallback;
-    } catch {
-      // Keycloak rejected the request or kept it on an error page; no code was issued.
-    }
-    callbackWaiter = undefined;
-    const noPkcePageUrl = noPkcePage.url();
-    const noPkceBody = (await noPkcePage.locator('body').innerText()).slice(0, 500);
-    await noPkceBrowser.close();
-    if (noPkceCallbackParams?.get('code')) fail('G2-KC-03', 'authorization code was issued after login for a request without PKCE');
-    if (!noPkceCallbackParams?.get('error') && !/error|invalid|rejected|erreur/i.test(noPkceBody)) {
-      fail('G2-KC-03', `PKCE-free flow did not reach a clear rejection state at ${new URL(noPkcePageUrl).pathname}: ${noPkceBody}`);
-    }
-    record('G2-KC-03', 'unregistered redirect, PKCE omission, wrong issuer/audience and nonce were rejected');
-  }
+  await assertPkceRejected(browser, noPkce, 'synthetic-employee-granted', loginPassword, 'a request without PKCE');
+  await assertPkceRejected(browser, plainPkce, 'synthetic-employee-granted', loginPassword, 'a request using plain PKCE');
+  record('G2-KC-03', 'unregistered redirect, PKCE omission, plain PKCE, wrong issuer/audience and nonce were rejected');
 
   const rotatedSecret = (await admin(`/realms/${realm}/clients/${service.id}/client-secret`, { method: 'POST' })).value;
   const oldCredential = await tokenPost({ grant_type: 'client_credentials', scope: 'siper:service' }, service.clientId, service.secret);
