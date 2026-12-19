@@ -309,6 +309,7 @@ async function assertDisabledLoginRejected(browser, client, username, password) 
 
 async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, password) {
   const registrationAction = 'webauthn-register-passwordless';
+  const passkeyBase = 'http://localhost:8080';
   const userRepresentation = await admin(`/realms/${realm}/users/${user.id}`);
   await admin(`/realms/${realm}/users/${user.id}`, {
     method: 'PUT',
@@ -317,6 +318,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
 
   const context = await browser.newContext();
   const page = await context.newPage();
+  page.on('pageerror', (error) => console.error(`Passkey browser script error: ${error.message.slice(0, 250)}`));
   const cdp = await context.newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', {
@@ -333,7 +335,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   const registrationVerifier = randomSecret();
   const registrationState = randomSecret();
   const registrationNonce = randomSecret();
-  const registrationUrl = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  const registrationUrl = new URL(`${passkeyBase}/realms/${realm}/protocol/openid-connect/auth`);
   for (const [key, value] of Object.entries({
     client_id: client.clientId,
     response_type: 'code',
@@ -346,6 +348,8 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   })) registrationUrl.searchParams.set(key, value);
   const registrationCallback = waitForCallback(15000);
   await page.goto(registrationUrl.toString(), { waitUntil: 'domcontentloaded' });
+  const webAuthnEnvironment = await page.evaluate(() => ({ origin: location.origin, secureContext: isSecureContext, apiAvailable: Boolean(navigator.credentials && window.PublicKeyCredential) }));
+  console.log(`Passkey test environment: ${JSON.stringify(webAuthnEnvironment)}`);
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();
@@ -357,7 +361,8 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   try { registrationParams = await registrationCallback; } catch {
     callbackWaiter = undefined;
     const body = (await page.locator('body').innerText()).slice(0, 600);
-    throw new Error(`Passkey registration did not finish: ${body}`);
+    const realmConfig = await admin(`/realms/${realm}`);
+    throw new Error(`Passkey registration did not finish (rpId=${realmConfig.webAuthnPolicyPasswordlessRpId ?? 'automatic'}, origin=${webAuthnEnvironment.origin}, secure=${webAuthnEnvironment.secureContext}): ${body}`);
   }
   callbackWaiter = undefined;
   if (registrationParams.get('error') || registrationParams.get('state') !== registrationState || !registrationParams.get('code')) {
@@ -370,7 +375,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code_verifier: registrationVerifier,
   }, client.clientId, client.secret);
   if (registrationTokens.status !== 200) throw new Error('Passkey enrollment authorization code exchange failed');
-  await verifyIdToken(registrationTokens.body.id_token, client.clientId, registrationNonce);
+  await verifyIdToken(registrationTokens.body.id_token, client.clientId, registrationNonce, `${passkeyBase}/realms/${realm}`);
   const credentials = await admin(`/realms/${realm}/users/${user.id}/credentials`);
   if (!credentials.some((credential) => credential.type === 'webauthn-passwordless')) {
     throw new Error('Keycloak did not persist a passwordless WebAuthn credential');
@@ -380,7 +385,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   const loginVerifier = randomSecret();
   const loginState = randomSecret();
   const loginNonce = randomSecret();
-  const loginUrl = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  const loginUrl = new URL(`${passkeyBase}/realms/${realm}/protocol/openid-connect/auth`);
   for (const [key, value] of Object.entries({
     client_id: client.clientId,
     response_type: 'code',
@@ -418,7 +423,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code_verifier: loginVerifier,
   }, client.clientId, client.secret);
   if (loginTokens.status !== 200) throw new Error('Passkey login authorization code exchange failed');
-  await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce);
+  await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce, `${passkeyBase}/realms/${realm}`);
   // Keep only the representation read so that the test is explicit about using
   // the Admin REST identity without logging account data.
   if (userRepresentation.id !== user.id) throw new Error('Synthetic passkey user lookup changed unexpectedly');
@@ -462,6 +467,10 @@ try {
       accessTokenLifespan: 300,
       ssoSessionIdleTimeout: 1800,
       ssoSessionMaxLifespan: 28800,
+      webAuthnPolicyPasswordlessRpEntityName: 'Monarque Auth G2',
+      webAuthnPolicyPasswordlessRpId: 'localhost',
+      webAuthnPolicyPasswordlessUserVerificationRequirement: 'required',
+      webAuthnPolicyPasswordlessRequireResidentKey: 'Yes',
     },
   }, [201]);
 
