@@ -472,6 +472,8 @@ try {
       webAuthnPolicyPasswordlessRpId: 'localhost',
       webAuthnPolicyPasswordlessUserVerificationRequirement: 'required',
       webAuthnPolicyPasswordlessRequireResidentKey: 'Yes',
+      webAuthnPolicyPasswordlessPasskeysEnabled: true,
+      webAuthnPolicyPasswordlessMediation: 'none',
     },
   }, [201]);
 
