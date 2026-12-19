@@ -1,0 +1,75 @@
+name: Specification CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'AGENTS.md'
+      - 'docs/**'
+      - '.github/workflows/spec-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'AGENTS.md'
+      - 'docs/**'
+      - '.github/workflows/spec-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: specification-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  openapi:
+    name: Lint OpenAPI contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Lint OpenAPI 3.1
+        run: npx --yes @redocly/cli@2.62.1 lint docs/normatif-v1/contracts/control-plane-v1.openapi.yaml
+
+  postgres-schema:
+    name: Apply schema to ephemeral PostgreSQL 16
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate SQL against a temporary database
+        shell: bash
+        run: |
+          set -euo pipefail
+          container=auth-control-plane-schema-check
+          cleanup() { docker rm --force "$container" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          docker run --detach --name "$container" \
+            --env POSTGRES_USER=spec \
+            --env POSTGRES_PASSWORD=spec \
+            --env POSTGRES_DB=spec \
+            postgres:16-alpine >/dev/null
+          ready=false
+          for attempt in $(seq 1 30); do
+            if docker exec "$container" pg_isready --username=spec --dbname=spec >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            docker logs "$container"
+            exit 1
+          fi
+          docker exec --interactive "$container" \
+            psql --username=spec --dbname=spec --set=ON_ERROR_STOP=1 \
+            < docs/normatif-v1/contracts/control-plane-v1.sql

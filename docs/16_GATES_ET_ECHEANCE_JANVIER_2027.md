@@ -5,7 +5,7 @@
 | Gate | Livrable / preuve | État au 31/10/2026 |
 |---|---|---|
 | G0 | cohérence de toutes décisions, registre ADR | PARTIEL — complété par 14–16, vérification finale à réaliser |
-| G1 | 28 chapitres normatifs, matrices tests/flux/erreurs, approbation écrite | EN COURS — rédaction documentaire, pas encore approuvée |
+| G1 | Baseline SIPER-first des chapitres 00–27, matrices tests/flux/erreurs et contrats | APPROUVÉ explicitement par le propriétaire le 19/12/2026; extensions hors périmètre restent proposées |
 | G2 | POC Keycloak reproductible, protocole, WebAuthn, pairwise, fédération, mises à niveau | NON EXÉCUTÉ |
 | G3 | inventaire/document de compatibilité Monarque Connect, **sans modifier son code** | NON EXÉCUTÉ |
 | G4 | inventaire VPS, coût, risques, backup, sécurité, domaines, topologie, modèles d'accès | NON EXÉCUTÉ |

@@ -1,12 +1,12 @@
 # Chapitre 09 — Clients et autorisations OAuth
 
 ## Convention de statut
-- **NORMATIF — PROJET À APPROUVER EN G1**, rédigé le 31 octobre 2026. Les règles issues de décisions existantes sont **ADOPTÉES** ; les détails non expressément validés restent **PROPOSÉS** jusqu'à approbation du cahier. Aucun test, déploiement, conformité ni gate n'est présumé réussi.
+- **NORMATIF — BASELINE SIPER-FIRST APPROUVÉE EN G1 PAR LE PROPRIÉTAIRE LE 19/12/2026.** Les exigences d'extension hors portée SIPER restent proposées ou reportées selon la décision 18. Aucun test, déploiement, conformité ni gate technique n'est présumé réussi.
 - **Stack conservée** : Keycloak IAM + NestJS/TypeScript control plane API autonome + deux PostgreSQL distincts ; Next.js console optionnelle. Full API sans dépendance à la console, pas de code avant G5.
 - **Ressources** : Hostinger KVM2 Debian partagé au départ, budget marginal <100 USD/mois, aucune nouvelle machine payée avant mars 2027, ancienne cible du 31/01/2027, remplacée comme urgence par le périmètre SIPER-first; échéance non définie; OPS-102 non satisfaite par mono-hôte. Gestion des obligations de données par registre distinct.
 
 ## Exigences spécifiques (ID stables)
-- **CLI-001** — Registre clients par application, environnement et plateforme; séparation confidential Web BFF, public Android/iOS/Desktop, M2M client_credentials, aucun enregistrement anonyme en V1.
+- **CLI-001** — Registre clients par application, environnement et type de flux; séparation confidential Web BFF, public PKCE et confidential service client_credentials. Le contrat SIPER exige un client humain OIDC et un client backend distinct par environnement; aucune inscription anonyme.
 - **CLI-002** — Authorization Code + PKCE S256 pour navigateur/clients natifs; redirects exactes validées et preuve du domaine, no wildcard prod; Implicit et Password grants interdits.
 - **CLI-003** — API audience et scopes minimaux définis par ressource; un access token d'app A est refusé par app B; ne pas traiter ID Token comme access token API.
 - **CLI-004** — Client confidentiel secrets rotatifs hors repo, préférer auth asymétrique si viable/testée; client natif n'embarque aucun secret statique confidentiel.
@@ -16,7 +16,7 @@
 Les opérations humaines passent par les politiques d'authentification Keycloak et les habilitations du control plane ; les accès métier sont vérifiés par l'application consommatrice. Toute requête non autorisée échoue sans révéler d'autres comptes, applications ou secrets. La console facultative ne doit pas être un chemin d'exécution exclusif. Une erreur réseau vers Keycloak, le SMTP ou PostgreSQL doit être tracée sans fuite de jetons et sans contournement de permissions.
 
 ## Recette / preuves à produire (non exécutées)
-CLI-T01: mauvaise audience refusée; CLI-T02: redirect sous domaine attaquant refusée; CLI-T03: client secret dans APK proscrit; CLI-T04: code+PKCE empêchent injection/replay.
+CLI-T01: mauvaise audience refusée; CLI-T02: redirect sous domaine attaquant refusée; CLI-T03: credential secret absent du client public et du dépôt; CLI-T04: code+PKCE empêchent injection/replay; CLI-T05: client_credentials fonctionne uniquement pour le client de service autorisé, sans sujet humain et avec siper:service.
 
 ## Point ouvert ou limite
 Référence IETF RFC9700 et RFC8252; valeurs de scopes à figer pour clients réels.

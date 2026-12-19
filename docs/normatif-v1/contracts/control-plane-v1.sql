@@ -1,5 +1,5 @@
 -- Monarque Auth control-plane schema, G1 candidate only.
--- This is a G1 candidate proposal, not an approved or executed migration.
+-- This G1 design baseline is owner-approved; it is not an executable migration.
 -- Target: PostgreSQL 16-compatible SQL. Keycloak tables remain Keycloak-owned.
 -- PII, passwords, tokens, OAuth client secrets, and private keys are not stored here.
 
@@ -62,7 +62,8 @@ CREATE TABLE oauth_client_registration (
     id uuid PRIMARY KEY,
     application_id uuid NOT NULL REFERENCES application_registration(id) ON DELETE RESTRICT,
     client_id varchar(128) NOT NULL UNIQUE,
-    client_type text NOT NULL CHECK (client_type IN ('confidential_bff', 'public_cli')),
+    client_type text NOT NULL CHECK (client_type IN ('confidential_bff', 'public_pkce', 'confidential_service')),
+    grant_type text NOT NULL CHECK (grant_type IN ('authorization_code', 'client_credentials')),
     audience varchar(128) NOT NULL,
     redirect_uris jsonb NOT NULL,
     allowed_scopes jsonb NOT NULL,
@@ -82,8 +83,13 @@ CREATE TABLE oauth_client_registration (
     CHECK (jsonb_typeof(redirect_uris) = 'array'),
     CHECK (jsonb_typeof(allowed_scopes) = 'array'),
     CHECK (
-        (client_type = 'public_cli' AND credential_secret_ref IS NULL) OR
-        (client_type = 'confidential_bff')
+        (client_type = 'public_pkce' AND grant_type = 'authorization_code' AND
+            credential_secret_ref IS NULL AND jsonb_array_length(redirect_uris) > 0) OR
+        (client_type = 'confidential_bff' AND grant_type = 'authorization_code' AND
+            credential_secret_ref IS NOT NULL AND jsonb_array_length(redirect_uris) > 0) OR
+        (client_type = 'confidential_service' AND grant_type = 'client_credentials' AND
+            credential_secret_ref IS NOT NULL AND jsonb_array_length(redirect_uris) = 0 AND
+            sector_identifier_uri IS NULL)
     ),
     CHECK (
         (status NOT IN ('approved', 'active')) OR

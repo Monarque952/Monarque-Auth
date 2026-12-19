@@ -1,14 +1,14 @@
 # Matrice de traçabilité et preuves G1 — SIPER-first
 
 **Révision :** 0.1 — 19 décembre 2026
-**Statut :** pièce de revue G1; toutes les preuves d'exécution restent planifiées.
-**Portée :** premier parcours SIPER. Cette matrice organise les exigences déjà définies dans les 28 chapitres; elle ne transforme aucune proposition en décision propriétaire.
+**Statut :** baseline SIPER-first approuvée en G1 le 19/12/2026; toutes les preuves techniques restent planifiées pour G2/G6/G7.
+**Portée :** premier parcours SIPER. Cette matrice organise les exigences approuvées de cette baseline et identifie séparément les extensions différées.
 
 ## Règles de lecture
 
 - Chaque identifiant d'exigence est stable. OPS-102 est un identifiant transversal répété dans les chapitres où cette contrainte s'applique.
 - Les identifiants de tests listés par chapitre sont des critères de recette conceptuels définis dans le chapitre. Ils devront être détaillés en cas de test, données synthétiques, résultat attendu et pièce probante avant G5/G6.
-- Les exigences nécessaires à SIPER restent en proposition G1, sauf lorsqu'une décision antérieure adoptée est explicitement citée. Les exigences explicitement reportées sont conservées dans le cahier pour la suite; elles ne sont pas des prérequis au premier parcours SIPER.
+- L'approbation couvre les exigences et contrats de la baseline SIPER-first. Les extensions explicitement reportées restent hors portée de cette livraison et ne deviennent pas des fonctionnalités livrées.
 - Une preuve documentaire ou une définition de test n'est pas une preuve d'exécution. Aucun test applicatif, POC ni contrôle d'infrastructure n'est déclaré exécuté ici.
 
 ## Exigences SIPER-first
@@ -16,12 +16,12 @@
 | ID | État en G1 | Source et justification | Critère de preuve attendu | Chapitres |
 |---|---|---|---|---|
 | SIPAUTH-001 | Priorité adoptée; contrat du client à approuver | Décision 18; SIPER docs/AUTHENTICATION.md; RFC 9700 | Authorization Code + PKCE S256; state/nonce liés à la session; redirect URI exacte; rejet de PKCE absent/invalide et de state/nonce erronés | 09–10 |
-| SIPAUTH-002 | Proposition G1 | Décision 18; SIPER OpenAPI; exigences de séparation des environnements | Client distinct par environnement; échec fermé si issuer, audience, algorithme ou client incorrect; secrets absents des clients publics et des réponses API | 09, 11, 13 |
+| SIPAUTH-002 | Approuvé G1; à vérifier G2 | Décision 18; SIPER docs/CONNECT-COMPATIBILITY.md; séparation des flux et environnements | Clients humains et service distincts par environnement; échec fermé si issuer, audience, algorithme ou client incorrect; client_credentials seulement confidentiel, sans redirect ni sujet humain | 09, 11, 13 |
 | SIPAUTH-003 | Frontière adoptée; détails de mapping à approuver | Décision 08 ARCH-005/006; SIPER docs/CONNECT-COMPATIBILITY.md | Résolution sur (iss, sub) exact; changement d'e-mail sans changement d'identité liée; doublon d'e-mail sans fusion; parcours de révocation testé | 05, 11, 14 |
 | SIPAUTH-004 | Exigence adoptée; politique détaillée proposée | Décision 08 SEC-101/102/103; règle d'e-mail vérifié | Vérification d'e-mail avant activation; token d'inscription/récupération à usage unique et expirant; récupération ne réinitialisant pas seule un facteur administrateur; refus si authentification fraîche requise absente | 06–07, 16 |
 | SIPAUTH-005 | Frontière adoptée | Décision 08 GOV-101; décision 18; contrat SIPER | Suspension globale distincte du grant applicatif et de l'appartenance RH; aucun effet de bord entre apps; état non disponible => refus selon l'opération | 12, 14–15 |
-| SIPAUTH-006 | Frontière adoptée; critères SIPER à confirmer dans son propre gate | SIPER docs/AUTHENTICATION.md, OpenAPI et modèle Prisma | JWT accepté seulement après vérification signature/iss/aud/exp/nbf/type; subject résolu par (iss,sub); principal sans membership, accès autre organisation/établissement et ressource interdite tous refusés | 11, 14–15, 19 |
-| SIPAUTH-007 | Reporté sauf besoin opérationnel démontré | Décision 18; SIPER docs/AUTHENTICATION.md; aucun flux M2M démontré dans le dépôt consulté | Si retenu ultérieurement : client_credentials dédié, audience et scopes minimaux, impossible d'usurper un sujet humain; sinon aucune permission M2M n'est émise | 09, 11 |
+| SIPAUTH-006 | Frontière adoptée; modèle d'opérateur à confirmer côté SIPER avant G7 | SIPER docs/AUTHENTICATION.md, docs/CONNECT-COMPATIBILITY.md et schéma Prisma | JWT accepté seulement après signature/iss/aud/exp/nbf/type; mapping exact issuer→provider et sub→subject; principal, tenant, établissement ou ressource non autorisés refusés; opérateur non salarié représentable | 11, 14–15, 19; G7 SIPER |
+| SIPAUTH-007 | Approuvé G1; client_credentials exigé par le contrat SIPER actuel; à vérifier G2 | SIPER docs/CONNECT-COMPATIBILITY.md, Authentication boundary et API plan | Client confidentiel dédié; audience siper-api; scope siper:service; mauvais client/scope/audience et secret révoqué refusés; aucun sujet humain ni permission RH dans le token | 09, 11–12 |
 | SIPAUTH-008 | Décision Full API adoptée; commandes exactes à approuver | Décisions 14–15; décision 18; chapitre 17 | Chaque workflow Auth retenu est appelable sans Next.js; rôles, step-up, idempotence et audit contrôlés; tests d'accès positif et 401/403 négatifs | 16–17, annexe A |
 | SIPAUTH-009 | Gate d'exploitation obligatoire | OPS-102/103/104; décisions 15–16; chapitre 22 | Backup restauré dans un environnement isolé; délais observés et fenêtre de révocation publiés; aucune mise en production mono-hôte sans décision explicite sur OPS-102 | 22, annexe C |
 
@@ -38,12 +38,12 @@
 | [06 Facteurs](../06_identifiants_et_authentificateurs.md) | CRE-001–005; OPS-102 | CRE-T01–03 | Socle applicable; détail récupération à éprouver |
 | [07 Inscription et récupération](../07_inscription_verification_et_recuperation.md) | REG-001–006; OPS-102 | REG-T01–03 | Socle applicable aux comptes humains locaux |
 | [08 Fédération](../08_federation_d_entreprise.md) | FED-001–005; OPS-102 | FED-T01–04 | Fédération IdP entreprise reportée pour SIPER initial; frontières et sécurité conservées |
-| [09 Clients OAuth](../09_clients_et_autorisations_oauth.md) | CLI-001–005; OPS-102 | CLI-T01–04 | Client SIPER/env et OIDC retenus; M2M conditionnel |
+| [09 Clients OAuth](../09_clients_et_autorisations_oauth.md) | CLI-001–005; OPS-102 | CLI-T01–05 | Client humain OIDC et client_credentials de service SIPER requis par le contrat |
 | [10 SSO et UX](../10_oidc_sso_et_experience_login.md) | SSO-001–005; OPS-102 | SSO-T01–04 | Parcours OIDC SIPER; BFF à confirmer avec le vrai client |
-| [11 Jetons et clés](../11_jetons_cles_et_validation.md) | TOK-001–005; OPS-102 | TOK-T01–03 | Socle applicable à chaque API SIPER |
+| [11 Jetons et clés](../11_jetons_cles_et_validation.md) | TOK-001–005; OPS-102 | TOK-T01–04 | Jetons humain/service distincts; grant absent ou révoqué ne porte pas siper:access |
 | [12 Sessions et révocation](../12_sessions_logout_et_revocation.md) | SES-001–006; OPS-102 | SES-T01–04 | Socle applicable; durée résiduelle du JWT explicitée |
 | [13 Registre d'applications](../13_registre_des_applications_et_partenaires.md) | APP-001–005 | APP-T01–03 | SIPER est enregistré et approuvé par Auth |
-| [14 Frontières métier](../14_identites_profils_et_organisations_metier.md) | ORG-001–005 | ORG-T01–03 | Socle essentiel; employés et droits RH restent à SIPER |
+| [14 Frontières métier](../14_identites_profils_et_organisations_metier.md) | ORG-001–005 | ORG-T01–03 | Socle essentiel; employés et droits RH restent à SIPER; opérateurs non salariés doivent être mappables avant G7 |
 | [15 Autorisations](../15_autorisation_hybride_et_politique_de_refus.md) | GOV-101; POL-001–006 | POL-T01–03 | Auth n'émet qu'un grant produit; refus métier dans SIPER |
 | [16 Administration](../16_acces_et_administration_deleguee.md) | ADM-001–006 | ADM-T01–03 | Administration centrale minimale, MFA/step-up et audit |
 | [17 API Full/headless](../17_contrats_api_publics_et_administration_headless.md) | API-001–007 | API-T01–04 | Full API applicable; le frontend n'est pas une dépendance |

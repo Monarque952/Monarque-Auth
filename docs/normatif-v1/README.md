@@ -1,7 +1,7 @@
 # Cahier normatif Monarque Auth V1 — Index 00–27
 
 **Date de rédaction : 31 octobre 2026**
-**Statut : 28/28 chapitres RÉDIGÉS EN VERSION DE TRAVAIL, non approuvés G1.**
+**Statut : baseline SIPER-first des 28 chapitres et contrats APPROUVÉE EN G1 par le propriétaire le 19/12/2026.** Les extensions explicitement reportées restent proposées; aucune preuve d'exécution ni autorisation G5 n'en découle.
 **Projet prioritaire :** Monarque Auth seulement; première livraison centrée SIPER, puis SIPER après qualification Auth G6. Investment Circle est reporté après validation du parcours SIPER.
 
 **Décision de portée postérieure (19/12/2026) :** la première livraison Auth est centrée sur SIPER selon [le document 18](../18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md). Les exigences non nécessaires à SIPER sont reportées ; cette priorité ne transforme pas les brouillons en cahier approuvé et ne lève pas G0–G5.
@@ -54,7 +54,7 @@
 - [Contrat OpenAPI 3.1 proposé](contracts/control-plane-v1.openapi.yaml) — surface du control plane, non implémentée.
 - [Schéma PostgreSQL proposé](contracts/control-plane-v1.sql) — modèle candidat, non exécuté et non une migration.
 
-Ces pièces constituent une révision G1 soumise au propriétaire. Elles ne valent ni approbation G1, ni autorisation G5, ni preuve de conformité.
+Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétaire le 19/12/2026. Elles ne valent ni preuve de conformité, ni autorisation G5.
 
 ## Matrice des décisions
 | Sujet | État au 31/10/2026 | Conséquence |
@@ -68,15 +68,13 @@ Ces pièces constituent une révision G1 soumise au propriétaire. Elles ne vale
 | Budget <100 USD/mois | LIMITE CONFIRMÉE | Devis/inventaire nécessaires |
 | Ancien objectif du 31 janvier 2027 | REMPLACÉ le 19/12/2026 | SIPER-first; aucune échéance garantie |
 | iOS vérifié | NON VÉRIFIÉ | Ne pas revendiquer essais sans preuve |
-| G1/G2/G3/G4/G5/G6 | À OBTENIR | Aucun code avant G5; pas de qualification fictive |
+| Gates | G1 APPROUVÉ; G2/G3/G4/G5/G6 À OBTENIR | Aucun code avant G5; pas de qualification fictive |
 
-## Revue qualité à effectuer avant approbation G1
-- Relecture et approbation propriétaire des 28 chapitres, appendices, politiques de sécurité, états d'erreur et matrice SIPER-first.
-- Revue et approbation du contrat OpenAPI 3.1, du schéma SQL candidat et de la matrice de droits; ces artefacts sont des propositions documentaires, non exécutables.
-- Produire un POC Keycloak **G2** pour les hypothèses non prouvées, sans développement applicatif Auth avant G5.
-- G3 : lecture seule de Monarque Connect; G4 : état exact du VPS, coûts, procédure recovery, DNS/SMTP, conformité et exploitation.
-- Finaliser décisions sensibles, notamment **exception OPS-102** si le propriétaire veut un lancement réel multi-apps avant les nouveaux serveurs.
-- Soumettre les risques restants avec décision d'approbation/refus explicite; ne jamais marquer G1/G5 réussis tacitement.
+## Suite des gates après approbation G1
+- G2 : éprouver OIDC humain, client_credentials backend, attribution/retrait des scopes SIPER, WebAuthn si retenue, pairwise, récupération et compatibilité Keycloak.
+- G3 : lecture seule de Monarque Connect; aucun changement de ce produit.
+- G4 : valider l'infrastructure, les coûts, la restauration, la confidentialité/juridiction, les runbooks et le risque OPS-102.
+- G5 : obtenir un feu vert explicite distinct avant tout code applicatif; l'approbation G1 ne suffit pas.
 
 ## Références externes
 - Keycloak, configuration production : https://www.keycloak.org/server/configuration-production

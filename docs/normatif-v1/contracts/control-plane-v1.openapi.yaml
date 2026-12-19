@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: Monarque Auth Control Plane API
-  version: 1.0.0-draft-g1
+  version: 1.0.0-g1
   summary: SIPER-first control-plane contract
   description: >
     G1 contract candidate for the headless Monarque Auth control plane.
@@ -804,14 +804,15 @@ components:
     ClientCreateRequest:
       type: object
       additionalProperties: false
-      required: [clientType, clientId, audience, redirectUris, allowedScopes, reason]
+      required: [clientType, grantType, clientId, audience, redirectUris, allowedScopes, reason]
+      description: For SIPER, human clients use authorization_code and siper:access; backend clients use client_credentials and siper:service. HR permissions, organization scope, and establishment scope are never issued by Auth.
       properties:
-        clientType: { type: string, enum: [confidential_bff, public_cli] }
+        clientType: { type: string, enum: [confidential_bff, public_pkce, confidential_service] }
+        grantType: { type: string, enum: [authorization_code, client_credentials] }
         clientId: { type: string, pattern: '^[a-zA-Z0-9._:-]{3,128}$' }
         audience: { type: string, pattern: '^[a-zA-Z0-9._:-]{3,128}$' }
         redirectUris:
           type: array
-          minItems: 1
           maxItems: 20
           uniqueItems: true
           items: { type: string, format: uri }
@@ -824,17 +825,41 @@ components:
           minItems: 1
           maxItems: 20
           uniqueItems: true
-          items: { type: string, pattern: '^[a-z][a-z0-9:._-]{1,127}$' }
+          items:
+            type: string
+            pattern: '^[a-z][a-z0-9:._-]{1,127}$'
+            not: { pattern: '^hr:' }
         reason: { type: string, minLength: 8, maxLength: 500 }
+      allOf:
+        - if:
+            properties: { grantType: { const: client_credentials } }
+            required: [grantType]
+          then:
+            properties:
+              clientType: { const: confidential_service }
+              redirectUris: { maxItems: 0 }
+              sectorIdentifierUri: { type: 'null' }
+              allowedScopes:
+                items: { const: siper:service }
+        - if:
+            properties: { grantType: { const: authorization_code } }
+            required: [grantType]
+          then:
+            properties:
+              clientType: { enum: [confidential_bff, public_pkce] }
+              redirectUris: { minItems: 1 }
+              allowedScopes:
+                items: { enum: [openid, profile, email, siper:access] }
     OAuthClient:
       type: object
       additionalProperties: false
-      required: [id, applicationId, clientId, clientType, audience, redirectUris, allowedScopes, status, revision]
+      required: [id, applicationId, clientId, clientType, grantType, audience, redirectUris, allowedScopes, status, revision]
       properties:
         id: { type: string, format: uuid }
         applicationId: { type: string, format: uuid }
         clientId: { type: string }
-        clientType: { type: string, enum: [confidential_bff, public_cli] }
+        clientType: { type: string, enum: [confidential_bff, public_pkce, confidential_service] }
+        grantType: { type: string, enum: [authorization_code, client_credentials] }
         audience: { type: string }
         redirectUris: { type: array, items: { type: string, format: uri }, maxItems: 20 }
         allowedScopes: { type: array, items: { type: string }, maxItems: 20 }

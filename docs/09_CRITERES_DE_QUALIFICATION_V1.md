@@ -18,7 +18,7 @@
 | Gate | Critères obligatoires | Blocage |
 |---|---|---|
 | **G0** | Décisions adoptées, périmètre V1, documents réconciliés. | Contradiction normative. |
-| **G1** | Cahier 00–27 rédigé (brouillon au 31/10/2026), revu, contrats OpenAPI/SQL/flux/menaces finalisés puis **approbation explicite**. | **Toujours ouvert** : les brouillons ne constituent pas l'approbation. Pas de code applicatif. |
+| **G1** | Baseline SIPER-first des chapitres 00–27, flux, menaces et contrats OpenAPI/SQL approuvés explicitement par le propriétaire le 19/12/2026. | **APPROUVÉ pour SIPER-first**. Les extensions restent proposées/reportées; aucun code applicatif avant feu vert G5. |
 | **G2** | POC de qualification de Keycloak choisi (version corrigée et maintenue), WebAuthn, sujets pairwise, mapping Monarque, logout, mises à niveau; fédération seulement si conservée dans la portée SIPER; limites de test consignées. | Ne pas supposer fonctionnalité/configuration vérifiée. |
 | **G3** | Référence Monarque Connect : inventaire des JWT/sessions/permissions et stratégie de transition documentaire ; aucune migration. | Ne pas modifier son backend. |
 | **G4** | Matrice des privilèges/API, juridiction/données, budget et hébergement réels, DNS/SMTP, modèle de menace, secrets, sauvegardes/restore, runbooks et cible SLO/RPO/RTO approuvés. **Mono-hôte KVM2 vs OPS-102 : écart à traiter explicitement, aucun SLA garanti.** | Qualification et conformité effectives non prouvées. |
@@ -33,11 +33,11 @@
 - Budget additionnel <100 USD/mois et aucun nouvel hébergement financé avant mars 2027; aucun délai de livraison n'est fixé. Les coûts ne sont pas attestés sans devis et état réel des ressources.
 - FR/EN, compte minimal, admin central unique + récupération, SMTP Hostinger Mail, domaine cible `auth.monarquegrp.com`.
 - Android et Windows/Linux sont disponibles pour validation; iOS reste **non vérifié** sans test représentatif.
-- **28 brouillons présents** : [index normatif](normatif-v1/README.md). G1/G2/G3/G4/G5/G6 restent ouverts jusqu'à preuves et approbation.
+- **28 chapitres normatifs** : [index normatif](normatif-v1/README.md). G1 SIPER-first est approuvé; G2/G3/G4/G5/G6 restent ouverts selon leurs preuves et autorisations.
 
 ## 3. Jeux de tests obligatoires avant G6
 
-**Protocoles :** discovery, JWKS/rotation, issuer/audience, OIDC state/nonce, PKCE, redirect exact, erreurs/codes, CSRF, refus de grants interdits et sujets `(iss,sub)`. Tester les types de clients effectivement retenus pour la livraison SIPER; Web BFF si client interactif web, client natif uniquement si explicitement ajouté à la portée, M2M uniquement si requis. Chaque plateforme annoncée supportée doit disposer d'un test représentatif; les autres sont reportées, pas implicitement certifiées.
+**Protocoles :** discovery, JWKS/rotation, issuer/audience, OIDC state/nonce, PKCE, redirect exact, erreurs/codes, CSRF, refus de grants interdits et sujets `(iss,sub)`. Tester le client humain effectivement retenu (BFF web recommandé si client web) et le client_credentials backend exigé par le contrat SIPER; client natif seulement après ajout explicite à la portée. Chaque plateforme annoncée supportée doit disposer d'un test représentatif; les autres sont reportées, pas implicitement certifiées.
 
 **Identité :** inscription libre/invitation, email vérifié, username distinct, prévention de doublons, changement d'email, méthodes multiples, absence de fusion automatique, récupération de mot de passe et perte d'un MFA.
 
