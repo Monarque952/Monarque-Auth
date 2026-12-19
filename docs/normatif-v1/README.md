@@ -56,6 +56,11 @@
 
 Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétaire le 19/12/2026. Elles ne valent ni preuve de conformité, ni autorisation G5.
 
+## Qualification expérimentale G2
+- [Plan POC Keycloak SIPER-first](g2/PLAN_QUALIFICATION_KEYCLOAK.md) — matrice de preuves, limites et critères de sortie ; état initial PLANNED.
+- [Workflow Keycloak G2](../../.github/workflows/keycloak-g2-poc.yml) — POC éphémère hébergé sur GitHub Actions, sans connexion aux produits ni à l'infrastructure réelle.
+- [Harness expérimental](../../poc/g2-keycloak/) — scripts et dépendances isolés du produit ; ne constitue pas du code applicatif Auth.
+
 ## Matrice des décisions
 | Sujet | État au 31/10/2026 | Conséquence |
 |---|---|---|

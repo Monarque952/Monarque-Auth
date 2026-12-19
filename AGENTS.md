@@ -47,6 +47,11 @@
 - La licence du dépôt est définie par `LICENSE`, identique en termes à la licence source-available SIPER. Toute autorisation d'utilisation, test, intégration ou déploiement du logiciel SIPER doit être écrite et distincte.
 - Ne pas modifier les dépôts Monarque Connect, THYSLO ou d'autres produits au nom d'une intégration sans une autorisation explicite.
 
+## Règle absolue de cycle de vie des branches
+
+- Dès qu'une branche de travail est fusionnée et n'est plus nécessaire, supprimer la branche distante et sa copie locale. La suppression fait partie de la clôture obligatoire de la fusion et ne doit pas être oubliée.
+- Ne jamais supprimer une branche qui n'est pas fusionnée ou qui porte encore du travail nécessaire ; vérifier l'état de fusion avant toute suppression.
+
 ## Contrôle de sortie
 
 Un passage à l'implémentation requiert : cahier d'architecture approuvé, décisions bloquantes levées, matrice de risques acceptée, contrats protocolaires, sécurité, restauration, compatibilité et critères Go/No-Go explicites. Aucune conclusion de test ne peut être déclarée sans preuve produite.

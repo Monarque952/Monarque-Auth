@@ -1,0 +1,11 @@
+{
+  "name": "monarque-auth-g2-keycloak-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node verify.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
