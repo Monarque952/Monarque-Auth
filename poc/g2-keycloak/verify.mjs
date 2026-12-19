@@ -399,7 +399,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   })) loginUrl.searchParams.set(key, value);
   await page.goto(loginUrl.toString(), { waitUntil: 'domcontentloaded' });
   await page.locator('#username').fill(username);
-  const passkeyButton = page.getByRole('button', { name: /passkey/i }).first();
+  const passkeyButton = page.getByText(/sign in with passkey/i).first();
   if (!(await passkeyButton.count())) {
     const body = (await page.locator('body').innerText()).slice(0, 600);
     throw new Error(`Passkey sign-in control was not available: ${body}`);
