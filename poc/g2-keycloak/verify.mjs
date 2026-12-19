@@ -165,8 +165,11 @@ async function createUser(username, password) {
     body: {
       username,
       email: `${username}@example.invalid`,
+      firstName: 'Synthetic',
+      lastName: username.endsWith('granted') ? 'Granted' : 'NoGrant',
       enabled: true,
       emailVerified: true,
+      requiredActions: [],
       credentials: [{ type: 'password', value: password, temporary: false }],
     },
   }, [201]);
@@ -220,7 +223,8 @@ async function authorize(browser, client, username, password) {
     await page.locator('#password').fill(password);
     await page.locator('#kc-login').click();
   }
-  console.log(`OIDC login browser state: ${new URL(page.url()).pathname}; title=${(await page.title()).slice(0, 80)}`);
+  const fieldNames = await page.locator('input').evaluateAll((inputs) => inputs.map((input) => `${input.id || '-'}:${input.name || '-'}:${input.type || '-'}`));
+  console.log(`OIDC login browser state: ${new URL(page.url()).pathname}; title=${(await page.title()).slice(0, 80)}; fields=${fieldNames.join(',')}`);
   const params = await callback;
   await context.close();
   if (params.get('error')) throw new Error('Authorization endpoint returned an OAuth error');
