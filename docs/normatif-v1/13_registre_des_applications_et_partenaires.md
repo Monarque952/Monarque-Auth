@@ -2,7 +2,7 @@
 
 ## Convention et périmètre
 **Statut : PROJET NORMATIF À APPROUVER EN G1 — 31/10/2026.** Les décisions sources demeurent adoptées, les détails proposés sont à approuver; aucune preuve de code, POC, benchmark ou gate acquise.
-**Frontière Full API** : Keycloak gère l'IAM, control plane NestJS/TypeScript fournit API autonome, deux bases PostgreSQL séparées; console Next.js client facultatif. Pas de code avant G5. Infrastructure initiale Hostinger Debian KVM2 partagée, dépenses additionnelles <100 USD/mois, pas de nouveau serveur avant mars 2027; objectif V1 avant 31/01/2027 non garanti.
+**Frontière Full API** : Keycloak gère l'IAM, control plane NestJS/TypeScript fournit API autonome, deux bases PostgreSQL séparées; console Next.js client facultatif. Pas de code avant G5. Infrastructure initiale Hostinger Debian KVM2 partagée, dépenses additionnelles <100 USD/mois, pas de nouveau serveur avant mars 2027; ancienne cible du 31/01/2027 remplacée comme urgence par le périmètre SIPER-first; échéance non définie.
 
 ## Exigences spécifiques
 - **APP-001** — Chaque application est créée via API centrale sécurisée après approbation, avec owner, environnement, état, catégorie de client OAuth, redirect URIs, audiences/scopes et preuve de domaine.

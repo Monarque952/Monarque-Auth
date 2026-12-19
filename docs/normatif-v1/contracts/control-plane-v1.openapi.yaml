@@ -1,0 +1,946 @@
+openapi: 3.1.1
+info:
+  title: Monarque Auth Control Plane API
+  version: 1.0.0-draft-g1
+  summary: SIPER-first control-plane contract
+  description: >
+    G1 contract candidate for the headless Monarque Auth control plane.
+    Keycloak remains the OIDC issuer. This API is private-network only.
+    SIPER owns all HR permissions; Auth grants only coarse access to the SIPER
+    application. No credential, raw token, or HR record is returned here.
+  license:
+    name: Monarque Auth Source-Available License 1.0
+    url: https://github.com/jupi-z/Monarque-Auth/blob/main/LICENSE
+servers:
+  - url: /control/api/v1
+    description: Relative private administration origin; hostname is fixed after G4.
+security:
+  - AuthControlBearer: []
+tags:
+  - { name: Health }
+  - { name: Identities }
+  - { name: Applications }
+  - { name: Clients }
+  - { name: Access grants }
+  - { name: Operations }
+  - { name: Audit }
+paths:
+  /health/live:
+    get:
+      tags: [Health]
+      operationId: getLiveness
+      summary: Process liveness
+      description: Network-restricted; returns no dependency details.
+      security: []
+      responses:
+        '200':
+          description: Process is alive.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /health/ready:
+    get:
+      tags: [Health]
+      operationId: getReadiness
+      summary: Aggregate dependency readiness
+      security: []
+      responses:
+        '200':
+          description: Ready to serve requests.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /identities:
+    get:
+      tags: [Identities]
+      operationId: listIdentities
+      summary: List minimal identity administration state
+      x-required-scope: auth:control:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Bounded page; no contact email, credentials, tokens, or HR fields are returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdentityPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Identities]
+      operationId: provisionIdentity
+      summary: Provision a global identity
+      description: Creates a pending account via supported Keycloak Admin REST. Credentials are never returned. Email verification is required before activation.
+      x-required-scope: auth:control:write
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IdentityProvisionRequest' }
+      responses:
+        '202':
+          description: Provisioning accepted; identity remains pending until verified and reconciled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /identities/{identityId}:
+    parameters:
+      - $ref: '#/components/parameters/IdentityId'
+    get:
+      tags: [Identities]
+      operationId: getIdentity
+      summary: Read minimal identity administration state
+      x-required-scope: auth:control:read
+      responses:
+        '200':
+          description: No credential, token, contact email, or HR fields are returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Identity' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /identities/{identityId}/suspend:
+    parameters:
+      - $ref: '#/components/parameters/IdentityId'
+    post:
+      tags: [Identities]
+      operationId: suspendIdentity
+      summary: Suspend a global identity
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '202':
+          description: Suspension queued for Keycloak reconciliation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /identities/{identityId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/IdentityId'
+    post:
+      tags: [Identities]
+      operationId: restoreIdentity
+      summary: Restore a suspended global identity
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '202':
+          description: Restore queued; login remains blocked until Keycloak confirms state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /identities/{identityId}/revoke-sessions:
+    parameters:
+      - $ref: '#/components/parameters/IdentityId'
+    post:
+      tags: [Identities]
+      operationId: revokeSessions
+      summary: Revoke renewable sessions and refresh credentials
+      description: Already issued offline-validated access tokens may remain valid until expiry.
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '202':
+          description: Revocation queued for Keycloak.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /applications:
+    get:
+      tags: [Applications]
+      operationId: listApplications
+      summary: List registered applications
+      x-required-scope: auth:control:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Bounded page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Applications]
+      operationId: registerApplication
+      summary: Register an application for review
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationCreateRequest' }
+      responses:
+        '201':
+          description: Created in PENDING_REVIEW; no OAuth client is active yet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /applications/{applicationId}:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    get:
+      tags: [Applications]
+      operationId: getApplication
+      summary: Read application registration state
+      x-required-scope: auth:control:read
+      responses:
+        '200':
+          description: Application metadata.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /applications/{applicationId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [Applications]
+      operationId: approveApplication
+      summary: Approve a reviewed application
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '200':
+          description: Application approved; OAuth clients still require separate approval and activation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /applications/{applicationId}/activate:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [Applications]
+      operationId: activateApplication
+      summary: Activate an approved application after client configuration is ready
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '200':
+          description: Application activated after its approved client configuration is provisioned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /applications/{applicationId}/suspend:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [Applications]
+      operationId: suspendApplication
+      summary: Suspend application access without deleting local application data
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '200':
+          description: Application suspended; already issued offline-validated tokens may remain valid until expiry.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /applications/{applicationId}/clients:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    get:
+      tags: [Clients]
+      operationId: listClients
+      summary: List non-secret client metadata
+      x-required-scope: auth:control:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Bounded client page; secrets never returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Clients]
+      operationId: registerClient
+      summary: Register an OAuth client under an approved application
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientCreateRequest' }
+      responses:
+        '201':
+          description: Created in PENDING_REVIEW; no Keycloak client is provisioned or active yet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthClient' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /clients/{clientRegistrationId}:
+    parameters:
+      - $ref: '#/components/parameters/ClientRegistrationId'
+    get:
+      tags: [Clients]
+      operationId: getClient
+      summary: Read client configuration metadata
+      x-required-scope: auth:control:read
+      responses:
+        '200':
+          description: Client state and revision; no private credential.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthClient' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Clients]
+      operationId: reviseClient
+      summary: Revise a client and require renewed review
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/ClientPatchRequest' }
+      responses:
+        '202':
+          description: Revision accepted; client returns to PENDING_REVIEW.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /clients/{clientRegistrationId}/activate:
+    parameters:
+      - $ref: '#/components/parameters/ClientRegistrationId'
+    post:
+      tags: [Clients]
+      operationId: activateClient
+      summary: Activate a reviewed client
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '202':
+          description: Activation queued after redirect, audience and protocol checks.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /clients/{clientRegistrationId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/ClientRegistrationId'
+    post:
+      tags: [Clients]
+      operationId: approveClient
+      summary: Approve a reviewed OAuth client configuration
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '200':
+          description: Client approved; provisioning and activation remain separate operations.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthClient' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /clients/{clientRegistrationId}/suspend:
+    parameters:
+      - $ref: '#/components/parameters/ClientRegistrationId'
+    post:
+      tags: [Clients]
+      operationId: suspendClient
+      summary: Suspend an OAuth client
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '202':
+          description: Suspension queued; issued access tokens can remain valid until expiry.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /applications/{applicationId}/access-grants:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    get:
+      tags: [Access grants]
+      operationId: listAccessGrants
+      summary: List coarse product access grants
+      description: Product access does not convey roles or HR permissions.
+      x-required-scope: auth:control:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Bounded grant page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessGrantPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /applications/{applicationId}/access-grants/{identityId}:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+      - $ref: '#/components/parameters/IdentityId'
+    put:
+      tags: [Access grants]
+      operationId: grantApplicationAccess
+      summary: Grant coarse access to an application
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GrantRequest' }
+      responses:
+        '202':
+          description: Grant queued for reconciliation and event publication.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /applications/{applicationId}/access-grants/{identityId}/revoke:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+      - $ref: '#/components/parameters/IdentityId'
+    post:
+      tags: [Access grants]
+      operationId: revokeApplicationAccess
+      summary: Revoke coarse application access
+      description: Does not delete the employee or local SIPER membership.
+      x-required-scope: auth:control:critical
+      x-required-step-up: phishing-resistant; auth_time no older than 5 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '202':
+          description: Revocation queued; previously issued offline-validated tokens may remain valid until expiry.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /operations/{operationId}:
+    parameters:
+      - $ref: '#/components/parameters/OperationId'
+    get:
+      tags: [Operations]
+      operationId: getOperation
+      summary: Read asynchronous operation state
+      x-required-scope: auth:control:read
+      responses:
+        '200':
+          description: Safe operation state and error code.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Operation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /audit/events:
+    get:
+      tags: [Audit]
+      operationId: listAuditEvents
+      summary: Read redacted governance audit events
+      x-required-scope: auth:control:read
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Bounded, redacted audit page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+components:
+  securitySchemes:
+    AuthControlBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Accept access tokens only from the configured issuer/audience. Validate
+        signature, allowed algorithm, iss, aud, exp, nbf, token type, actor status,
+        scopes, auth_time and required authentication context. Never accept an ID Token.
+  parameters:
+    IdentityId:
+      name: identityId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ApplicationId:
+      name: applicationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ClientRegistrationId:
+      name: clientRegistrationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    OperationId:
+      name: operationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Same key and body returns the original result; same key and different body returns 409.
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema: { type: string, minLength: 8, maxLength: 128 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Strong ETag from the client revision previously read.
+      schema: { type: string, minLength: 3, maxLength: 128 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string, maxLength: 512 }
+  responses:
+    BadRequest:
+      description: Invalid request.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Missing or invalid authentication.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Authenticated actor lacks permission or fresh step-up.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Absent resource or resource intentionally concealed from this actor.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: State, ETag, idempotency, or uniqueness conflict.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Well-formed request violates domain rules.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unavailable:
+      description: Required dependency unavailable; operation fails closed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok, not_ready] }
+    IdentityProvisionRequest:
+      type: object
+      additionalProperties: false
+      required: [email, reason]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        username:
+          type: [string, 'null']
+          minLength: 3
+          maxLength: 128
+          description: Mutable login name; not an application identity key.
+        displayName: { type: [string, 'null'], maxLength: 160 }
+        reason: { type: string, minLength: 8, maxLength: 500 }
+        notifyUser: { type: boolean, default: true }
+    Identity:
+      type: object
+      additionalProperties: false
+      required: [id, status, createdAt, updatedAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [provisioning, email_pending, active, suspended, deactivated] }
+        displayName: { type: [string, 'null'], maxLength: 160 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        version: { type: integer, minimum: 1 }
+    IdentityPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Identity' }, maxItems: 100 }
+        nextCursor: { type: [string, 'null'], maxLength: 512 }
+    ApplicationCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [slug, displayName, environment, accessPolicy, reason]
+      properties:
+        slug: { type: string, pattern: '^[a-z][a-z0-9-]{1,62}$' }
+        displayName: { type: string, minLength: 2, maxLength: 120 }
+        environment: { type: string, enum: [development, staging, production] }
+        accessPolicy: { type: string, enum: [invitation, approval] }
+        reason: { type: string, minLength: 8, maxLength: 500 }
+    Application:
+      type: object
+      additionalProperties: false
+      required: [id, slug, displayName, environment, status, accessPolicy, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        displayName: { type: string }
+        environment: { type: string, enum: [development, staging, production] }
+        status: { type: string, enum: [pending_review, approved, active, suspended, retired] }
+        accessPolicy: { type: string, enum: [invitation, approval] }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer, minimum: 1 }
+    ApplicationPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Application' }, maxItems: 100 }
+        nextCursor: { type: [string, 'null'], maxLength: 512 }
+    ClientCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [clientType, clientId, audience, redirectUris, allowedScopes, reason]
+      properties:
+        clientType: { type: string, enum: [confidential_bff, public_cli] }
+        clientId: { type: string, pattern: '^[a-zA-Z0-9._:-]{3,128}$' }
+        audience: { type: string, pattern: '^[a-zA-Z0-9._:-]{3,128}$' }
+        redirectUris:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items: { type: string, format: uri }
+        sectorIdentifierUri:
+          type: [string, 'null']
+          format: uri
+          description: Required if pairwise subject stability across related SIPER clients is approved.
+        allowedScopes:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items: { type: string, pattern: '^[a-z][a-z0-9:._-]{1,127}$' }
+        reason: { type: string, minLength: 8, maxLength: 500 }
+    OAuthClient:
+      type: object
+      additionalProperties: false
+      required: [id, applicationId, clientId, clientType, audience, redirectUris, allowedScopes, status, revision]
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        clientId: { type: string }
+        clientType: { type: string, enum: [confidential_bff, public_cli] }
+        audience: { type: string }
+        redirectUris: { type: array, items: { type: string, format: uri }, maxItems: 20 }
+        allowedScopes: { type: array, items: { type: string }, maxItems: 20 }
+        status: { type: string, enum: [draft, pending_review, approved, provisioning, active, suspended, retired] }
+        revision: { type: integer, minimum: 1 }
+        etag: { type: string }
+    ClientPatchRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        audience: { type: string, pattern: '^[a-zA-Z0-9._:-]{3,128}$' }
+        redirectUris: { type: array, minItems: 1, maxItems: 20, uniqueItems: true, items: { type: string, format: uri } }
+        allowedScopes: { type: array, minItems: 1, maxItems: 20, uniqueItems: true, items: { type: string } }
+        sectorIdentifierUri: { type: [string, 'null'], format: uri }
+        reason: { type: string, minLength: 8, maxLength: 500 }
+    GrantRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        expiresAt: { type: [string, 'null'], format: date-time }
+        reason: { type: string, minLength: 8, maxLength: 500 }
+    ReasonRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 8, maxLength: 500 }
+    AccessGrant:
+      type: object
+      additionalProperties: false
+      required: [id, applicationId, identityId, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        identityId: { type: string, format: uuid }
+        status: { type: string, enum: [active, revoked, expired] }
+        expiresAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        revokedAt: { type: [string, 'null'], format: date-time }
+    AccessGrantPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AccessGrant' }, maxItems: 100 }
+        nextCursor: { type: [string, 'null'], maxLength: 512 }
+    OperationAccepted:
+      type: object
+      additionalProperties: false
+      required: [operationId, status, acceptedAt]
+      properties:
+        operationId: { type: string, format: uuid }
+        status: { type: string, const: accepted }
+        acceptedAt: { type: string, format: date-time }
+        correlationId: { type: [string, 'null'] }
+    Operation:
+      type: object
+      additionalProperties: false
+      required: [operationId, status, createdAt, updatedAt]
+      properties:
+        operationId: { type: string, format: uuid }
+        status: { type: string, enum: [pending, running, succeeded, failed_retryable, failed_terminal] }
+        safeErrorCode: { type: [string, 'null'], maxLength: 64 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        correlationId: { type: [string, 'null'], maxLength: 128 }
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required: [id, eventType, occurredAt, correlationId]
+      properties:
+        id: { type: string, format: uuid }
+        eventType: { type: string, maxLength: 128 }
+        actorId: { type: [string, 'null'], format: uuid }
+        targetType: { type: string, maxLength: 64 }
+        targetId: { type: [string, 'null'], maxLength: 128 }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, maxLength: 128 }
+        safeMetadata: { type: object, additionalProperties: true }
+    AuditEventPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditEvent' }, maxItems: 100 }
+        nextCursor: { type: [string, 'null'], maxLength: 512 }
+    Problem:
+      type: object
+      additionalProperties: true
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string, maxLength: 160 }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string, maxLength: 500, description: Must not disclose secrets, raw tokens, or account existence. }
+        instance: { type: string, format: uri-reference }
+        traceId: { type: string, maxLength: 128 }
+        errors:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [code]
+            properties:
+              code: { type: string, maxLength: 64 }
+              field: { type: [string, 'null'], maxLength: 128 }

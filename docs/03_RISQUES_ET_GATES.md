@@ -1,6 +1,6 @@
 # 03 — Registre des risques, tensions et conditions de passage
 
-**Version :** 0.4 / 18 octobre 2026.  
+**Version :** 0.4 / 18 octobre 2026.
 **Statut :** risques identifiés par analyse architecturale ; criticités qualitatives provisoires, à confirmer par threat modeling et inventaire opérationnel.
 
 ## A. Risques résiduels prioritaires
@@ -56,7 +56,7 @@ Aucun chiffre ne doit être inventé pour : SLA/SLO, RTO/RPO, nombre de comptes,
 | R-19 | Critique si mineurs réels | Confusion identité du parent / profil enfant et exposition trans-app des données enfants | Consentement et relation parent/enfant THYSLO, profil pseudonymisé local, contrôles serveur | Tests parent non autorisé, retrait consentement, suppression, confidentialité et revue juridique |
 | R-20 | Moyen/Élevé | L'onboarding des nouveaux clients est mal sécurisé ou dérive entre plateformes | Profils de clients prédéfinis, validation redirect URI, PKCE, audiences, secrets adaptés | Tests web / mobile / desktop / M2M et tests de mauvaise configuration |
 
-**Révision des jalons :** les gates G0–G5 demeurent les étapes de conception et d'autorisation du développement. Ajouter **G6 — Qualification Monarque Auth V1 sur clients techniques de référence**, avant toute proclamation de disponibilité pour intégration réelle, puis **G7 — Pilote réel avec MonarQue Investment Circle** après qualification G6, avec retours, sécurité, performances et validation réelle des contrats ; la condition chronologique antérieure est amendée explicitement par `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`. G7 ne remplace **aucun** test de G6.
+**Révision des jalons :** les gates G0–G5 demeurent les étapes de conception et d'autorisation du développement. G6 qualifie la première livraison Auth centrée SIPER avec des données synthétiques avant toute intégration réelle ; G7 est le pilote réel SIPER, selon les décisions 17–18. MIC vient après validation de ce parcours. G7 ne remplace **aucun** test de G6.
 
 **THYSLO :** ce projet est documenté en phase 0 avec une structure API ; ce n'est ni une application achevée, ni le projet pilote désigné. Ses règles de sécurité enfance exigent une séparation des comptes adultes et profils mineurs. La conformité pour données réelles de mineurs n'est pas présumée.
 

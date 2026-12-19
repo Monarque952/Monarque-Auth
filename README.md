@@ -18,7 +18,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 
 ## Priorité de réalisation — développeur unique + Codex
 
-**La construction est séquentielle : Monarque Auth en premier, SIPER comme premier consommateur, puis extension progressive à Investment Circle, Monarque Connect et aux autres produits.** Terminer les spécifications, les gates G0–G5, puis le code et la qualification **G6** de Monarque Auth ; seulement après, construire Investment Circle et effectuer son pilote réel **G7**.
+**La construction est séquentielle : Monarque Auth centrée sur SIPER, SIPER comme premier consommateur réel après G6, puis extension progressive aux autres produits.** La décision du 19/12/2026 borne la première livraison aux capacités nécessaires au parcours SIPER ; elle ne lève pas G0–G5 ni le feu vert explicite G5 avant tout code. Voir [la décision de périmètre SIPER-first](docs/18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md).
 
 Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles techniques : [décision de priorisation](docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md).
 
@@ -49,13 +49,14 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 | [06 — Sources](docs/06_SOURCES.md) | Standards, documentation officielle et sources projet |
 | [07 — Nouvelles applications et pilote](docs/07_NOUVELLES_APPLICATIONS_ET_PILOTE.md) | Contrat greenfield, THYSLO, qualification V1 puis pilote |
 | [17 — Priorité SIPER premier consommateur](docs/17_PRIORITE_SIPER_PREMIER_CONSOMMATEUR.md) | SIPER devient le premier consommateur de Monarque Auth |
+| **[18 — Périmètre initial Auth centré SIPER](docs/18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md)** | **Première livraison Auth bornée aux besoins SIPER ; G0–G5 restent requis** |
 | [12 — Stack technologique ratifiée](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md) | Confirmation Keycloak + NestJS/TypeScript, client MIC Rust |
 | [10 — Contrat d'intégration Investment Circle](docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md) | API headless, OIDC/BFF et frontières des données avec MIC |
-| **[11 — Amendement pilote G7 MIC](docs/11_AMENDEMENT_G7_PILOTE_MIC.md)** | **Remplace explicitement la condition chronologique « projet créé après Auth V1 » ; ne remplace pas G6** |
+| [11 — Amendement historique du pilote MIC](docs/11_AMENDEMENT_G7_PILOTE_MIC.md) | Amendement d'origine, priorité remplacée par les décisions 17–18 ; G6 reste requis |
 | **[08 — Décisions adoptées](docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md)** | **Architecture, versions, standards, comptes, sécurité, infrastructure** — prévaut sur les anciennes propositions |
 | [09 — Qualification V1](docs/09_CRITERES_DE_QUALIFICATION_V1.md) | Gates G0–G7, preuves de conformité, Go/No-Go |
 
-**Précédence au 18/12/2026 :** le document 17 désigne SIPER comme premier consommateur. Les documents 10–11 restent normatifs pour le contrat MIC, mais leur priorité de pilote est remplacée par le document 17. Les décisions 08 et critères 09 restent normatifs pour tout autre domaine. Aucun logiciel Auth n'est encore livré.
+**Précédence au 19/12/2026 :** les documents 17–18 désignent SIPER comme premier consommateur et bornent la première livraison Auth à ce besoin. Les documents 10–11 restent des références pour MIC, après validation SIPER. Aucun logiciel Auth n'est encore livré.
 
 **Sémantique des documents :** `[VALIDÉ]` = décision confirmée ; `[PROPOSÉ]` = exigence technique encore soumise à approbation ; `[OUVERT]` = décision à prendre ; `[À VÉRIFIER]` = point sans preuve suffisante.
 
@@ -63,7 +64,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 
 **Full API First est une exigence non négociable.** Keycloak fournit l'IAM et les protocoles OIDC/OAuth, tandis que le control plane **NestJS/TypeScript est un backend totalement autonome**. Toutes les fonctions métier et d'administration sont accessibles par API sécurisée, sans nécessiter la console Next.js. Les pages de connexion OIDC interactives du moteur IAM restent possibles pour l'authentification humaine. La console est un **client facultatif**, pas une dépendance du backend.
 
-**Hébergement initial :** VPS Hostinger KVM2 Debian existant, partagé avec MonarQue Group et HappiGuest, aucun nouveau serveur financé avant mars 2027, budget additionnel <100 USD/mois. **Domaine :** `auth.monarquegrp.com` (DNS/TLS à vérifier). Hostinger Mail, bilinguisme français/anglais, compte global minimal, administrateur central unique, recovery renforcé. **Objectif V1 :** avant le 31 janvier 2027, non garanti.
+**Hébergement initial :** VPS Hostinger KVM2 Debian existant, partagé avec MonarQue Group et HappiGuest, aucun nouveau serveur financé avant mars 2027, budget additionnel <100 USD/mois. **Domaine :** `auth.monarquegrp.com` (DNS/TLS à vérifier). Hostinger Mail, bilinguisme français/anglais, compte global minimal, administrateur central unique, recovery renforcé. **Première livraison :** recentrée sur le parcours SIPER; aucune échéance de livraison n'est promise. L'ancien objectif du 31 janvier 2027 ne constitue plus une urgence.
 
 **Limite majeure :** la topologie sur un seul VPS ne satisfait pas la haute disponibilité de la décision OPS-102. G2/G4 doivent en mesurer les conséquences ; toute exception pour les comptes réels multi-applications requiert un accord distinct et explicite. Aucun SLA 99,9 % / RPO 15min / RTO 60min n'est prouvé.
 
@@ -72,9 +73,13 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 - [**Cahier normatif 00–27 : 28 chapitres de travail**](docs/normatif-v1/README.md), avec annexes des API, données, topology et tests. **Non encore approuvé en G1.**
 - [Décisions détaillées de produit et budget](docs/14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md).
 - [ADR Full API / VPS mono-hôte / risque OPS-102](docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md).
-- [Gates et objectif du 31 janvier 2027](docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md).
+- [Gates et échéance indicative antérieure](docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md).
 
-**Ordre de travail :** revue normative G1 → POC Keycloak G2 + étude Connect G3 + audit VPS G4 → autorisation écrite G5 → développement complet Auth → qualification G6 → seulement ensuite développement MIC et pilote G7. **Pas de code applicatif avant G5.**
+**Ordre de travail :** revue normative G1 du périmètre SIPER → POC Keycloak G2 + étude Connect G3 + audit VPS G4 → autorisation explicite G5 → développement Auth centré SIPER → qualification G6 → intégration réelle SIPER → ensuite extensions aux autres produits. **Pas de code applicatif avant G5.**
+
+## Licence
+
+Monarque Auth applique la même licence source-available que SIPER ; voir [LICENSE](LICENSE). La lecture du dépôt est permise. Toute utilisation, copie, modification, test, intégration ou mise en production exige une autorisation écrite du détenteur des droits.
 
 ## Gouvernance et démarrage du code
 

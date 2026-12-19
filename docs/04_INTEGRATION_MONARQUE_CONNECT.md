@@ -1,8 +1,8 @@
 # 04 — Étude préalable d'intégration Monarque Connect
 
-**Statut :** analyse initiale de fichiers GitHub, **aucun changement demandé ni appliqué**.  
-**Dépôt :** https://github.com/jupi-z/Monarque-Connect  
-**Révision consultée :** branche `main` pendant la présente analyse (commit le plus récent listé `a701c688f6694429ab57fcd68268494fbf186570`).  
+**Statut :** analyse initiale de fichiers GitHub, **aucun changement demandé ni appliqué**.
+**Dépôt :** https://github.com/jupi-z/Monarque-Connect
+**Révision consultée :** branche `main` pendant la présente analyse (commit le plus récent listé `a701c688f6694429ab57fcd68268494fbf186570`).
 **Limite :** lecture sélective de fichiers ; pas de suite de tests exécutée localement, pas d'audit exhaustif.
 
 ## A. Éléments existants confirmés par le code lu
@@ -74,4 +74,4 @@ Le contrat exact `external_subject → local_user` et la stratégie **sessions/t
 
 ## G. Clarification du programme d'intégration — V0.3
 
-La **première étude de migration** reste centrée sur Monarque Connect, car ses contrats locaux JWT / session / tenancy en font un cas utile de rétrocompatibilité. En revanche, **le premier pilote réel G7 d'intégration Monarque Auth** est désormais **MonarQue Investment Circle**, projet greenfield déjà documenté dont l'intégration réelle se déroulera après qualification G6 de Monarque Auth. La règle historique imposant une création du projet après Auth V1 est remplacée par `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`. Monarque Connect n'est pas migré par cette décision. L'étude Monarque Connect peut se poursuivre sans modifier ou déployer Monarque Connect ; une éventuelle migration de ce dernier constituera une décision et une étape distinctes.
+La **première étude de compatibilité** reste centrée sur Monarque Connect, sans modification ni migration de son code. La priorité initiale MIC comme premier pilote G7 est historique : les décisions ultérieures `docs/17_PRIORITE_SIPER_PREMIER_CONSOMMATEUR.md` et `docs/18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md` désignent SIPER comme premier consommateur réel, après qualification G6 d'Auth centrée SIPER. MIC vient après validation de ce parcours.

@@ -1,8 +1,10 @@
 # Cahier normatif Monarque Auth V1 — Index 00–27
 
-**Date de rédaction : 31 octobre 2026**  
-**Statut : 28/28 chapitres RÉDIGÉS EN VERSION DE TRAVAIL, non approuvés G1.**  
-**Projet prioritaire :** Monarque Auth seulement; un développeur accompagné de Codex, Investment Circle après qualification Auth G6.
+**Date de rédaction : 31 octobre 2026**
+**Statut : 28/28 chapitres RÉDIGÉS EN VERSION DE TRAVAIL, non approuvés G1.**
+**Projet prioritaire :** Monarque Auth seulement; première livraison centrée SIPER, puis SIPER après qualification Auth G6. Investment Circle est reporté après validation du parcours SIPER.
+
+**Décision de portée postérieure (19/12/2026) :** la première livraison Auth est centrée sur SIPER selon [le document 18](../18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md). Les exigences non nécessaires à SIPER sont reportées ; cette priorité ne transforme pas les brouillons en cahier approuvé et ne lève pas G0–G5.
 
 ## Lecture préalable
 1. [Décisions architecturales adoptées](../08_DECISIONS_ARCHITECTURALES_ADOPTEES.md) : moteur Keycloak, control plane NestJS/TypeScript, PostgreSQL séparées, OIDC, politiques.
@@ -46,6 +48,14 @@
 - [Annexe B — Modèle de données et machines d'état](ANNEXE_B_MODELE_CONCEPTUEL_ET_MACHINES_ETATS.md).
 - [Annexe C — VPS KVM2, budget, disponibilité, migration après mars](ANNEXE_C_TOPOLOGIE_COUTS_ET_MIGRATION_MARS_2027.md).
 
+## Dossier de revue G1 SIPER-first
+- [Dossier de conception SIPER-first](g1/DOSSIER_G1_SIPER.md) — portée initiale, flux, frontières de responsabilité, droits, menaces et décisions à confirmer.
+- [Matrice de traçabilité et preuves G1](g1/MATRICE_G1_PREUVES.md) — SIPAUTH-001–009, inventaire des exigences et critères de recette associés aux chapitres.
+- [Contrat OpenAPI 3.1 proposé](contracts/control-plane-v1.openapi.yaml) — surface du control plane, non implémentée.
+- [Schéma PostgreSQL proposé](contracts/control-plane-v1.sql) — modèle candidat, non exécuté et non une migration.
+
+Ces pièces constituent une révision G1 soumise au propriétaire. Elles ne valent ni approbation G1, ni autorisation G5, ni preuve de conformité.
+
 ## Matrice des décisions
 | Sujet | État au 31/10/2026 | Conséquence |
 |---|---|---|
@@ -56,13 +66,13 @@
 | Hostinger KVM2 partagé; aucun nouveau serveur avant mars | CONTRAINTE CONFIRMÉE | Dev/préprod possibles, HA absente |
 | OPS-102 multi-hôtes à l'ouverture multi-apps | RÈGLE ANTÉRIEURE MAINTENUE | **Exception éventuelle OPEN, non signée** |
 | Budget <100 USD/mois | LIMITE CONFIRMÉE | Devis/inventaire nécessaires |
-| V1 avant 31 janvier 2027 | OBJECTIF CONFIRMÉ | Pas de délai garanti |
+| Ancien objectif du 31 janvier 2027 | REMPLACÉ le 19/12/2026 | SIPER-first; aucune échéance garantie |
 | iOS vérifié | NON VÉRIFIÉ | Ne pas revendiquer essais sans preuve |
 | G1/G2/G3/G4/G5/G6 | À OBTENIR | Aucun code avant G5; pas de qualification fictive |
 
 ## Revue qualité à effectuer avant approbation G1
-- Relecture ligne à ligne des 28 chapitres, appendices, politiques de sécurité et états d'erreur.
-- Construire et figer véritable OpenAPI 3.1, schéma SQL et matrice de droits finale au sein du travail documentaire; les annexes actuelles sont des contrats conceptuels **non exécutables**.
+- Relecture et approbation propriétaire des 28 chapitres, appendices, politiques de sécurité, états d'erreur et matrice SIPER-first.
+- Revue et approbation du contrat OpenAPI 3.1, du schéma SQL candidat et de la matrice de droits; ces artefacts sont des propositions documentaires, non exécutables.
 - Produire un POC Keycloak **G2** pour les hypothèses non prouvées, sans développement applicatif Auth avant G5.
 - G3 : lecture seule de Monarque Connect; G4 : état exact du VPS, coûts, procédure recovery, DNS/SMTP, conformité et exploitation.
 - Finaliser décisions sensibles, notamment **exception OPS-102** si le propriétaire veut un lancement réel multi-apps avant les nouveaux serveurs.

@@ -2,13 +2,13 @@
 
 ## Convention et périmètre
 **Statut : PROJET NORMATIF À APPROUVER EN G1 — 31/10/2026.** Les décisions sources demeurent adoptées, les détails proposés sont à approuver; aucune preuve de code, POC, benchmark ou gate acquise.
-**Frontière Full API** : Keycloak gère l'IAM, control plane NestJS/TypeScript fournit API autonome, deux bases PostgreSQL séparées; console Next.js client facultatif. Pas de code avant G5. Infrastructure initiale Hostinger Debian KVM2 partagée, dépenses additionnelles <100 USD/mois, pas de nouveau serveur avant mars 2027; objectif V1 avant 31/01/2027 non garanti.
+**Frontière Full API** : Keycloak gère l'IAM, control plane NestJS/TypeScript fournit API autonome, deux bases PostgreSQL séparées; console Next.js client facultatif. Pas de code avant G5. Infrastructure initiale Hostinger Debian KVM2 partagée, dépenses additionnelles <100 USD/mois, pas de nouveau serveur avant mars 2027; ancienne cible du 31/01/2027 remplacée comme urgence par le périmètre SIPER-first; échéance non définie.
 
 ## Exigences spécifiques
 - **MIG-001** — Monarque Connect est cas d'étude prioritaire : analyser données d'identité, JWT, refresh, org/establishment tenant, sessions, rôles et points d'intégration; **aucune modification de son dépôt**.
 - **MIG-002** — Étudier stratégie dual issuer/bridging/shadow validation ou cutover, avec lien UUID Monarque ↔ principal local; aucun auto-link par email et aucune migration en masse sans ADR spécifique.
 - **MIG-003** — THYSLO futur : adultes comptes globaux Auth; enfants/profils/parental rights et consentement dans app, sans exiger de vrais comptes enfants en Auth.
-- **MIG-004** — MIC premier pilote réel G7 après Auth G6 et construction MIC; API Rust headless et BFF Leptos, permissions OWNER locales, pas de credentials locaux.
+- **MIG-004 [PRIORITÉ REPORTÉE]** — Contrat MIC à étudier après le pilote SIPER ; SIPER est le premier pilote G7 après Auth G6 selon les décisions 17–18. Pour MIC : API Rust headless et BFF Leptos, permissions OWNER locales, pas de credentials locaux.
 - **MIG-005** — Les produits existants peuvent conserver auth existante jusqu'à migration approuvée; aucune rupture de sessions sans plan et tests.
 - **MIG-006** — Chaque migration requiert cartographie ID, conflict resolution, rollback, tests de non-régression et décision explicite du propriétaire.
 
