@@ -307,6 +307,123 @@ async function assertDisabledLoginRejected(browser, client, username, password) 
   }
 }
 
+async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, password) {
+  const registrationAction = 'webauthn-register-passwordless';
+  const userRepresentation = await admin(`/realms/${realm}/users/${user.id}`);
+  await admin(`/realms/${realm}/users/${user.id}`, {
+    method: 'PUT',
+    body: { requiredActions: [registrationAction] },
+  }, [204]);
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+
+  const registrationVerifier = randomSecret();
+  const registrationState = randomSecret();
+  const registrationNonce = randomSecret();
+  const registrationUrl = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  for (const [key, value] of Object.entries({
+    client_id: client.clientId,
+    response_type: 'code',
+    redirect_uri: client.redirectUri,
+    scope: 'openid',
+    state: registrationState,
+    nonce: registrationNonce,
+    code_challenge: createHash('sha256').update(registrationVerifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  })) registrationUrl.searchParams.set(key, value);
+  const registrationCallback = waitForCallback(15000);
+  await page.goto(registrationUrl.toString(), { waitUntil: 'domcontentloaded' });
+  await page.locator('#username').fill(username);
+  await page.locator('#password').fill(password);
+  await page.locator('#kc-login').click();
+  const label = page.locator('input[name="credentialLabel"]');
+  if (await label.count()) await label.fill('G2 virtual authenticator');
+  const registerButton = page.locator('#registerWebAuthn');
+  if (await registerButton.count()) await registerButton.click();
+  let registrationParams;
+  try { registrationParams = await registrationCallback; } catch {
+    callbackWaiter = undefined;
+    const body = (await page.locator('body').innerText()).slice(0, 600);
+    throw new Error(`Passkey registration did not finish: ${body}`);
+  }
+  callbackWaiter = undefined;
+  if (registrationParams.get('error') || registrationParams.get('state') !== registrationState || !registrationParams.get('code')) {
+    throw new Error('Passkey registration did not return a valid OIDC callback');
+  }
+  const registrationTokens = await tokenPost({
+    grant_type: 'authorization_code',
+    code: registrationParams.get('code'),
+    redirect_uri: client.redirectUri,
+    code_verifier: registrationVerifier,
+  }, client.clientId, client.secret);
+  if (registrationTokens.status !== 200) throw new Error('Passkey enrollment authorization code exchange failed');
+  await verifyIdToken(registrationTokens.body.id_token, client.clientId, registrationNonce);
+  const credentials = await admin(`/realms/${realm}/users/${user.id}/credentials`);
+  if (!credentials.some((credential) => credential.type === 'webauthn-passwordless')) {
+    throw new Error('Keycloak did not persist a passwordless WebAuthn credential');
+  }
+
+  await context.clearCookies();
+  const loginVerifier = randomSecret();
+  const loginState = randomSecret();
+  const loginNonce = randomSecret();
+  const loginUrl = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  for (const [key, value] of Object.entries({
+    client_id: client.clientId,
+    response_type: 'code',
+    redirect_uri: client.redirectUri,
+    scope: 'openid',
+    state: loginState,
+    nonce: loginNonce,
+    login_hint: username,
+    code_challenge: createHash('sha256').update(loginVerifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  })) loginUrl.searchParams.set(key, value);
+  const loginCallback = waitForCallback(15000);
+  await page.goto(loginUrl.toString(), { waitUntil: 'domcontentloaded' });
+  const passkeyButton = page.getByRole('button', { name: /passkey/i }).first();
+  if (!(await passkeyButton.count())) {
+    const body = (await page.locator('body').innerText()).slice(0, 600);
+    throw new Error(`Passkey sign-in control was not available: ${body}`);
+  }
+  await passkeyButton.click();
+  let loginParams;
+  try { loginParams = await loginCallback; } catch {
+    callbackWaiter = undefined;
+    const body = (await page.locator('body').innerText()).slice(0, 600);
+    throw new Error(`Passkey login did not finish: ${body}`);
+  }
+  callbackWaiter = undefined;
+  await context.close();
+  if (loginParams.get('error') || loginParams.get('state') !== loginState || !loginParams.get('code')) {
+    throw new Error('Passkey login did not return a valid OIDC callback');
+  }
+  const loginTokens = await tokenPost({
+    grant_type: 'authorization_code',
+    code: loginParams.get('code'),
+    redirect_uri: client.redirectUri,
+    code_verifier: loginVerifier,
+  }, client.clientId, client.secret);
+  if (loginTokens.status !== 200) throw new Error('Passkey login authorization code exchange failed');
+  await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce);
+  // Keep only the representation read so that the test is explicit about using
+  // the Admin REST identity without logging account data.
+  if (userRepresentation.id !== user.id) throw new Error('Synthetic passkey user lookup changed unexpectedly');
+}
+
 const callbackServer = createServer((req, res) => {
   const url = new URL(req.url, redirectUri);
   if (url.pathname !== '/callback' || !callbackWaiter) {
@@ -556,6 +673,11 @@ try {
   const reactivatedUser = await admin(`/realms/${realm}/users/${humanWithGrant.id}`);
   if (reactivatedUser.enabled !== true) fail('G2-KC-11', 'Admin REST reactivation was not persisted');
   record('G2-KC-11', 'Admin REST lookup, suspension, denied login and reactivation verified; identity tuple is (issuer, subject)');
+
+  const passkeyPassword = randomSecret();
+  const passkeyUser = await createUser('synthetic-passkey-user', passkeyPassword);
+  await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
+  record('G2-KC-10', 'virtual CTAP2 authenticator registered a passwordless WebAuthn credential and completed a fresh passkey login');
 
   const summary = {
     result: 'PASS',
