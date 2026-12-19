@@ -6,9 +6,8 @@ const base = process.env.KC_BASE_URL ?? 'http://127.0.0.1:8080';
 const adminClientId = process.env.KC_ADMIN_CLIENT_ID ?? 'poc-admin-service';
 const adminClientSecret = process.env.KC_ADMIN_CLIENT_SECRET;
 const realm = 'monarque-siper-g2';
-const redirectUri = 'http://127.0.0.1:4173/callback';
-const sector = 'https://siper.example.invalid/oidc-sector.json';
-const partnerSector = 'https://partner.example.invalid/oidc-sector.json';
+const redirectUri = 'http://siper.localhost:4173/callback';
+const partnerRedirectUri = 'http://partner.localhost:4173/callback';
 const results = [];
 
 if (!adminClientSecret) throw new Error('KC_ADMIN_CLIENT_SECRET is required');
@@ -35,7 +34,11 @@ async function request(url, init = {}) {
 async function jsonRequest(url, init = {}, expected = [200, 201, 204]) {
   const response = await request(url, init);
   if (!expected.includes(response.status)) {
-    throw new Error(`HTTP ${init.method ?? 'GET'} ${new URL(url).pathname} returned ${response.status}`);
+    const errorBody = await response.text();
+    const safeBody = errorBody
+      .replace(/("(?:access_token|refresh_token|client_secret|password|secret)"\s*:\s*")[^"]*"/gi, '$1[redacted]"')
+      .slice(0, 400);
+    throw new Error(`HTTP ${init.method ?? 'GET'} ${new URL(url).pathname} returned ${response.status}${safeBody ? `: ${safeBody}` : ''}`);
   }
   if (response.status === 204) return null;
   const raw = await response.text();
@@ -94,7 +97,7 @@ function parseJwt(jwt) {
   };
 }
 
-async function verifyIdToken(idToken, expectedClient, expectedNonce) {
+async function verifyIdToken(idToken, expectedClient, expectedNonce, expectedIssuer = `${base}/realms/${realm}`) {
   const jwt = parseJwt(idToken);
   const keys = await (await request(`${base}/realms/${realm}/protocol/openid-connect/certs`)).json();
   const jwk = keys.keys.find((key) => key.kid === jwt.header.kid);
@@ -104,8 +107,7 @@ async function verifyIdToken(idToken, expectedClient, expectedNonce) {
     throw new Error('ID Token signature validation failed');
   }
   const claims = jwt.claims;
-  const issuer = `${base}/realms/${realm}`;
-  if (claims.iss !== issuer || ![].concat(claims.aud).includes(expectedClient)) {
+  if (claims.iss !== expectedIssuer || ![].concat(claims.aud).includes(expectedClient)) {
     throw new Error('ID Token issuer or audience mismatch');
   }
   if (claims.exp <= Math.floor(Date.now() / 1000) || claims.nonce !== expectedNonce) {
@@ -114,7 +116,7 @@ async function verifyIdToken(idToken, expectedClient, expectedNonce) {
   return claims;
 }
 
-async function createClient(clientId, { service = false, sectorUri = undefined } = {}) {
+async function createClient(clientId, { service = false, pairwise = false, clientRedirectUri = redirectUri } = {}) {
   const secret = randomSecret();
   const client = await admin(`/realms/${realm}/clients`, {
     method: 'POST',
@@ -130,7 +132,7 @@ async function createClient(clientId, { service = false, sectorUri = undefined }
       directAccessGrantsEnabled: false,
       implicitFlowEnabled: false,
       serviceAccountsEnabled: service,
-      redirectUris: service ? [] : [redirectUri],
+      redirectUris: service ? [] : [clientRedirectUri],
       attributes: service ? {} : { 'pkce.code.challenge.method': 'S256' },
       protocolMappers: [],
     },
@@ -138,7 +140,7 @@ async function createClient(clientId, { service = false, sectorUri = undefined }
   const found = await admin(`/realms/${realm}/clients?clientId=${encodeURIComponent(clientId)}`);
   if (found.length !== 1) throw new Error(`Could not resolve newly created client ${clientId}`);
   const id = found[0].id;
-  if (sectorUri) {
+  if (pairwise) {
     await admin(`/realms/${realm}/clients/${id}/protocol-mappers/models`, {
       method: 'POST',
       body: {
@@ -146,7 +148,6 @@ async function createClient(clientId, { service = false, sectorUri = undefined }
         protocol: 'openid-connect',
         protocolMapper: 'oidc-sha256-pairwise-sub-mapper',
         config: {
-          sectorIdentifierUri: sectorUri,
           pairwiseSubAlgorithmSalt: 'synthetic-g2-salt',
           'id.token.claim': 'true',
           'access.token.claim': 'true',
@@ -155,7 +156,7 @@ async function createClient(clientId, { service = false, sectorUri = undefined }
       },
     }, [201]);
   }
-  return { clientId, id, secret };
+  return { clientId, id, secret, redirectUri: clientRedirectUri };
 }
 
 async function createUser(username, password) {
@@ -195,7 +196,7 @@ async function authorize(browser, client, username, password) {
   for (const [key, value] of Object.entries({
     client_id: client.clientId,
     response_type: 'code',
-    redirect_uri: redirectUri,
+    redirect_uri: client.redirectUri,
     scope: 'openid profile email siper:access',
     state,
     nonce,
@@ -217,7 +218,7 @@ async function authorize(browser, client, username, password) {
   const exchange = await tokenPost({
     grant_type: 'authorization_code',
     code: params.get('code'),
-    redirect_uri: redirectUri,
+    redirect_uri: client.redirectUri,
     code_verifier: verifier,
   }, client.clientId, client.secret);
   if (exchange.status !== 200 || !exchange.body.id_token || !exchange.body.access_token) {
@@ -297,9 +298,9 @@ try {
     body: [role],
   }, [204]);
 
-  const humanA = await createClient('siper-human-a', { sectorUri: sector });
-  const humanB = await createClient('siper-human-b', { sectorUri: sector });
-  const partnerClient = await createClient('partner-human', { sectorUri: partnerSector });
+  const humanA = await createClient('siper-human-a', { pairwise: true });
+  const humanB = await createClient('siper-human-b', { pairwise: true });
+  const partnerClient = await createClient('partner-human', { pairwise: true, clientRedirectUri: partnerRedirectUri });
   for (const client of [humanA, humanB, partnerClient]) {
     await admin(`/realms/${realm}/clients/${client.id}/optional-client-scopes/${accessScopeRep.id}`, {
       method: 'PUT',
@@ -313,6 +314,16 @@ try {
   if (first.claims.sub === partner.claims.sub) fail('G2-KC-04', 'different sectors yielded a correlatable subject');
   record('G2-KC-02', 'Authorization Code + PKCE S256, state, nonce, issuer, audience and signature verified in Chromium');
   record('G2-KC-04', 'same SIPER sector shares sub; distinct partner sector receives a different sub');
+
+  for (const [label, expectedClient, expectedNonce, expectedIssuer] of [
+    ['wrong audience', 'unregistered-client', first.claims.nonce],
+    ['wrong nonce', humanA.clientId, 'unrelated-nonce'],
+    ['wrong issuer', humanA.clientId, first.claims.nonce, `${base}/realms/unrelated`],
+  ]) {
+    let rejected = false;
+    try { await verifyIdToken(first.tokens.id_token, expectedClient, expectedNonce, expectedIssuer); } catch { rejected = true; }
+    if (!rejected) fail('G2-KC-03', `ID Token validator accepted ${label}`);
+  }
 
   const noGrant = await authorize(browser, humanA, 'synthetic-employee-no-grant', userWithoutGrantPassword);
   const grantedRoles = first.tokens.access_token ? JSON.parse(Buffer.from(first.tokens.access_token.split('.')[1], 'base64url').toString('utf8')).realm_access?.roles ?? [] : [];
@@ -381,12 +392,12 @@ try {
   const redirectResponse = await request(invalidRedirect.toString());
   if (redirectResponse.status < 400) fail('G2-KC-03', 'unregistered redirect URI was not rejected');
   const noPkce = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
-  for (const [key, value] of Object.entries({ client_id: humanA.clientId, response_type: 'code', redirect_uri: redirectUri, scope: 'openid', state: randomSecret() })) {
+  for (const [key, value] of Object.entries({ client_id: humanA.clientId, response_type: 'code', redirect_uri: humanA.redirectUri, scope: 'openid', state: randomSecret() })) {
     noPkce.searchParams.set(key, value);
   }
   const pkceResponse = await request(noPkce.toString());
   if (pkceResponse.status < 400) fail('G2-KC-03', 'authorization request without PKCE was not rejected');
-  record('G2-KC-03', 'unregistered redirect URI and request without PKCE were rejected');
+  record('G2-KC-03', 'unregistered redirect, request without PKCE, wrong issuer/audience and nonce were rejected');
 
   const rotatedSecret = (await admin(`/realms/${realm}/clients/${service.id}/client-secret`, { method: 'POST' })).value;
   const oldCredential = await tokenPost({ grant_type: 'client_credentials', scope: 'siper:service' }, service.clientId, service.secret);
