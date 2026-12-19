@@ -397,13 +397,14 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code_challenge: createHash('sha256').update(loginVerifier).digest('base64url'),
     code_challenge_method: 'S256',
   })) loginUrl.searchParams.set(key, value);
-  const loginCallback = waitForCallback(15000);
   await page.goto(loginUrl.toString(), { waitUntil: 'domcontentloaded' });
+  await page.locator('#username').fill(username);
   const passkeyButton = page.getByRole('button', { name: /passkey/i }).first();
   if (!(await passkeyButton.count())) {
     const body = (await page.locator('body').innerText()).slice(0, 600);
     throw new Error(`Passkey sign-in control was not available: ${body}`);
   }
+  const loginCallback = waitForCallback(15000);
   await passkeyButton.click();
   let loginParams;
   try { loginParams = await loginCallback; } catch {
