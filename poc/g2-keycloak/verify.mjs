@@ -6,8 +6,8 @@ const base = process.env.KC_BASE_URL ?? 'http://127.0.0.1:8080';
 const adminClientId = process.env.KC_ADMIN_CLIENT_ID ?? 'poc-admin-service';
 const adminClientSecret = process.env.KC_ADMIN_CLIENT_SECRET;
 const realm = 'monarque-siper-g2';
-const redirectUri = 'http://siper.localhost:4173/callback';
-const partnerRedirectUri = 'http://partner.localhost:4173/callback';
+const redirectUri = 'http://127.0.0.1:4173/callback';
+const partnerRedirectUri = 'http://127.0.0.2:4173/callback';
 const results = [];
 
 if (!adminClientSecret) throw new Error('KC_ADMIN_CLIENT_SECRET is required');
@@ -205,12 +205,22 @@ async function authorize(browser, client, username, password) {
   })) url.searchParams.set(key, value);
   const context = await browser.newContext();
   const page = await context.newPage();
+  page.on('response', (response) => {
+    const url = new URL(response.url());
+    if (url.hostname !== '127.0.0.1' || response.status() < 400) return;
+    console.error(`OIDC HTTP ${response.status()} ${response.request().method()} ${url.pathname}`);
+  });
+  page.on('requestfailed', (request) => {
+    const url = new URL(request.url());
+    console.error(`Browser request failed ${url.hostname}${url.pathname}: ${request.failure()?.errorText ?? 'unknown'}`);
+  });
   await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
   if (await page.locator('#username').count()) {
     await page.locator('#username').fill(username);
     await page.locator('#password').fill(password);
     await page.locator('#kc-login').click();
   }
+  console.log(`OIDC login browser state: ${new URL(page.url()).pathname}; title=${(await page.title()).slice(0, 80)}`);
   const params = await callback;
   await context.close();
   if (params.get('error')) throw new Error('Authorization endpoint returned an OAuth error');
@@ -242,7 +252,7 @@ const callbackServer = createServer((req, res) => {
 
 await new Promise((resolve, reject) => {
   callbackServer.once('error', reject);
-  callbackServer.listen(4173, '127.0.0.1', resolve);
+  callbackServer.listen(4173, '0.0.0.0', resolve);
 });
 
 let browser;
