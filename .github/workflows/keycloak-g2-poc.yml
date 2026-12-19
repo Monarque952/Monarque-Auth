@@ -86,7 +86,7 @@ jobs:
             "$KC_IMAGE" start-dev --http-host=127.0.0.1
           ready=false
           for attempt in $(seq 1 90); do
-            if curl --fail --silent "$KC_BASE_URL/health/ready" >/dev/null; then
+            if curl --fail --silent "$KC_BASE_URL/realms/master/.well-known/openid-configuration" >/dev/null; then
               ready=true
               break
             fi
