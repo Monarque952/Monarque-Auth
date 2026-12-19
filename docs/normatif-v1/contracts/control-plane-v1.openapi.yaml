@@ -17,13 +17,13 @@ servers:
 security:
   - AuthControlBearer: []
 tags:
-  - { name: Health, description: Public liveness and readiness probes with bounded output. }
-  - { name: Identities, description: Protected lifecycle operations for global human identities. }
-  - { name: Applications, description: Registration and lifecycle of relying applications. }
-  - { name: Clients, description: OAuth client registration, review, provisioning, and lifecycle. }
-  - { name: Access grants, description: Coarse application access grants; no HR authorization. }
-  - { name: Operations, description: Asynchronous operation status and safe error reporting. }
-  - { name: Audit, description: Bounded and redacted security and administrative audit records. }
+  - { name: Health, description: 'Public liveness and readiness probes with bounded output.' }
+  - { name: Identities, description: 'Protected lifecycle operations for global human identities.' }
+  - { name: Applications, description: 'Registration and lifecycle of relying applications.' }
+  - { name: Clients, description: 'OAuth client registration, review, provisioning, and lifecycle.' }
+  - { name: Access grants, description: 'Coarse application access grants; no HR authorization.' }
+  - { name: Operations, description: 'Asynchronous operation status and safe error reporting.' }
+  - { name: Audit, description: 'Bounded and redacted security and administrative audit records.' }
 paths:
   /health/live:
     get:
