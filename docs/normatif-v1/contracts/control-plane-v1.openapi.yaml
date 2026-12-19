@@ -17,13 +17,13 @@ servers:
 security:
   - AuthControlBearer: []
 tags:
-  - { name: Health }
-  - { name: Identities }
-  - { name: Applications }
-  - { name: Clients }
-  - { name: Access grants }
-  - { name: Operations }
-  - { name: Audit }
+  - { name: Health, description: Public liveness and readiness probes with bounded output. }
+  - { name: Identities, description: Protected lifecycle operations for global human identities. }
+  - { name: Applications, description: Registration and lifecycle of relying applications. }
+  - { name: Clients, description: OAuth client registration, review, provisioning, and lifecycle. }
+  - { name: Access grants, description: Coarse application access grants; no HR authorization. }
+  - { name: Operations, description: Asynchronous operation status and safe error reporting. }
+  - { name: Audit, description: Bounded and redacted security and administrative audit records. }
 paths:
   /health/live:
     get:
@@ -38,6 +38,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /health/ready:
     get:
       tags: [Health]
@@ -50,6 +51,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '503': { $ref: '#/components/responses/Unavailable' }
   /identities:
     get:
@@ -866,6 +868,13 @@ components:
         status: { type: string, enum: [draft, pending_review, approved, provisioning, active, suspended, retired] }
         revision: { type: integer, minimum: 1 }
         etag: { type: string }
+    ClientPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/OAuthClient' }, maxItems: 100 }
+        nextCursor: { type: [string, 'null'], maxLength: 512 }
     ClientPatchRequest:
       type: object
       additionalProperties: false
@@ -956,7 +965,7 @@ components:
         type: { type: string, format: uri-reference }
         title: { type: string, maxLength: 160 }
         status: { type: integer, minimum: 400, maximum: 599 }
-        detail: { type: string, maxLength: 500, description: Must not disclose secrets, raw tokens, or account existence. }
+        detail: { type: string, maxLength: 500, description: 'Must not disclose secrets, raw tokens, or account existence.' }
         instance: { type: string, format: uri-reference }
         traceId: { type: string, maxLength: 128 }
         errors:
