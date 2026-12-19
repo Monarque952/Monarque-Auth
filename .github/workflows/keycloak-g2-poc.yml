@@ -44,13 +44,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          admin_password="$(openssl rand -hex 32)"
+          admin_client_secret="$(openssl rand -hex 32)"
           postgres_password="$(openssl rand -hex 32)"
-          echo "::add-mask::$admin_password"
+          echo "::add-mask::$admin_client_secret"
           echo "::add-mask::$postgres_password"
           {
-            echo "KC_ADMIN_USER=poc-admin"
-            echo "KC_ADMIN_PASSWORD=$admin_password"
+            echo "KC_ADMIN_CLIENT_ID=poc-admin-service"
+            echo "KC_ADMIN_CLIENT_SECRET=$admin_client_secret"
             echo "POC_POSTGRES_PASSWORD=$postgres_password"
           } >> "$GITHUB_ENV"
 
@@ -77,8 +77,8 @@ jobs:
         run: |
           set -euo pipefail
           docker run --detach --name auth-g2-keycloak --network host \
-            --env KC_BOOTSTRAP_ADMIN_USERNAME="$KC_ADMIN_USER" \
-            --env KC_BOOTSTRAP_ADMIN_PASSWORD="$KC_ADMIN_PASSWORD" \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_ID="$KC_ADMIN_CLIENT_ID" \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_SECRET="$KC_ADMIN_CLIENT_SECRET" \
             --env KC_DB=postgres \
             --env KC_DB_URL=jdbc:postgresql://127.0.0.1:5432/keycloak \
             --env KC_DB_USERNAME=keycloak \
@@ -98,7 +98,7 @@ jobs:
           fi
           actual_image_id="$(docker inspect --format '{{.Image}}' auth-g2-keycloak)"
           echo "Keycloak container image ID: $actual_image_id" >> "$GITHUB_STEP_SUMMARY"
-          docker image inspect "$KC_IMAGE" --format='Resolved image digest: {{index .RepoDigests 0}}' >> "$GITHUB_STEP_SUMMARY"
+          echo "Pinned Keycloak image: $KC_IMAGE" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install locked POC dependencies
         working-directory: poc/g2-keycloak

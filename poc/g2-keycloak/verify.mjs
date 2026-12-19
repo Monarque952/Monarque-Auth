@@ -3,15 +3,15 @@ import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto';
 import { chromium } from 'playwright';
 
 const base = process.env.KC_BASE_URL ?? 'http://127.0.0.1:8080';
-const adminUser = process.env.KC_ADMIN_USER ?? 'poc-admin';
-const adminPassword = process.env.KC_ADMIN_PASSWORD;
+const adminClientId = process.env.KC_ADMIN_CLIENT_ID ?? 'poc-admin-service';
+const adminClientSecret = process.env.KC_ADMIN_CLIENT_SECRET;
 const realm = 'monarque-siper-g2';
 const redirectUri = 'http://127.0.0.1:4173/callback';
 const sector = 'https://siper.example.invalid/oidc-sector.json';
 const partnerSector = 'https://partner.example.invalid/oidc-sector.json';
 const results = [];
 
-if (!adminPassword) throw new Error('KC_ADMIN_PASSWORD is required');
+if (!adminClientSecret) throw new Error('KC_ADMIN_CLIENT_SECRET is required');
 
 function record(id, detail) {
   results.push({ id, detail });
@@ -42,36 +42,17 @@ async function jsonRequest(url, init = {}, expected = [200, 201, 204]) {
   return raw ? JSON.parse(raw) : null;
 }
 
-async function adminToken(browser) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  let resolveToken;
-  let rejectToken;
-  const tokenPromise = new Promise((resolve, reject) => {
-    resolveToken = resolve;
-    rejectToken = reject;
+async function adminToken() {
+  const response = await request(`${base}/realms/master/protocol/openid-connect/token`, {
+    method: 'POST',
+    headers: {
+      authorization: `Basic ${Buffer.from(`${adminClientId}:${adminClientSecret}`).toString('base64')}`,
+      'content-type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({ grant_type: 'client_credentials' }),
   });
-  const timer = setTimeout(() => rejectToken(new Error('Admin authorization-code exchange timed out')), 30000);
-  page.on('response', async (response) => {
-    if (!response.url().includes('/protocol/openid-connect/token') || response.request().method() !== 'POST') return;
-    try {
-      const body = await response.json();
-      if (body.access_token) resolveToken(body.access_token);
-    } catch { /* Ignore token endpoint responses without a JSON access token. */ }
-  });
-  try {
-    await page.goto(`${base}/admin/master/console/`, { waitUntil: 'domcontentloaded' });
-    if (await page.locator('#username').count()) {
-      await page.locator('#username').fill(adminUser);
-      await page.locator('#password').fill(adminPassword);
-      await page.locator('#kc-login').click();
-    }
-    await page.waitForURL((url) => url.pathname.includes('/admin/master/console'), { timeout: 30000 });
-    return await tokenPromise;
-  } finally {
-    clearTimeout(timer);
-    await context.close();
-  }
+  if (!response.ok) throw new Error(`Temporary bootstrap admin service authentication returned ${response.status}`);
+  return (await response.json()).access_token;
 }
 
 let adminBearer;
@@ -272,7 +253,7 @@ try {
   record('G2-KC-01', `issuer and discovery verified; server ${process.env.KC_IMAGE_TAG ?? 'candidate image'}`);
 
   browser = await chromium.launch({ headless: true });
-  adminBearer = await adminToken(browser);
+  adminBearer = await adminToken();
   await admin('/realms', {
     method: 'POST',
     body: {
