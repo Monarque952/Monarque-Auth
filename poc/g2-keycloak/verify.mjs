@@ -471,6 +471,37 @@ try {
   const issued = JSON.parse(Buffer.from(userToken.access_token.split('.')[1], 'base64url').toString('utf8'));
   record('G2-KC-08', `logout invalidated refresh token; access-token lifetime ${issued.exp - issued.iat}s (JWT remains independently verifiable until expiry)`);
 
+  const oldKid = parseJwt(first.tokens.id_token).header.kid;
+  const beforeKeys = await (await request(`${base}/realms/${realm}/protocol/openid-connect/certs`)).json();
+  if (!beforeKeys.keys.some((key) => key.kid === oldKid)) fail('G2-KC-09', 'pre-rotation signing key was absent from the JWKS');
+  const realmRepresentation = await admin(`/realms/${realm}`);
+  await admin(`/realms/${realm}/components`, {
+    method: 'POST',
+    body: {
+      name: 'g2-rotation-rsa',
+      providerId: 'rsa-generated',
+      providerType: 'org.keycloak.keys.KeyProvider',
+      parentId: realmRepresentation.id,
+      config: {
+        priority: ['200'],
+        enabled: ['true'],
+        active: ['true'],
+        algorithm: ['RS256'],
+        keySize: ['2048'],
+      },
+    },
+  }, [201]);
+  const afterRotation = await authorize(browser, humanA, 'synthetic-employee-granted', loginPassword);
+  const newKid = parseJwt(afterRotation.tokens.id_token).header.kid;
+  const afterKeys = await (await request(`${base}/realms/${realm}/protocol/openid-connect/certs`)).json();
+  if (newKid === oldKid) fail('G2-KC-09', 'new ID Token continued using the pre-rotation signing key');
+  if (!afterKeys.keys.some((key) => key.kid === oldKid) || !afterKeys.keys.some((key) => key.kid === newKid)) {
+    fail('G2-KC-09', 'JWKS did not publish both the retired verification key and the new active key');
+  }
+  await verifyIdToken(first.tokens.id_token, humanA.clientId, first.claims.nonce);
+  await verifyIdToken(afterRotation.tokens.id_token, humanA.clientId, afterRotation.claims.nonce);
+  record('G2-KC-09', 'new ID Token uses the higher-priority signing key; JWKS retains both keys and validates tokens on each key');
+
   const summary = {
     result: 'PASS',
     realm,
