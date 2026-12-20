@@ -10,7 +10,7 @@
 | G1 | APPROUVÉ — SIPER-first | Décision propriétaire du 19/12/2026; contrats OpenAPI/SQL candidats approuvés comme conception |
 | G2 | PASS — qualification technique limitée Keycloak 26.8.3 | CI #50599822458 et Specification CI #50599822464 sur `b239f797b6e4c34077d724b97c354eb0d892c9bc` |
 | G3 | PASS — étude documentaire Connect connue | `G3_REFERENCE_MONARQUE_CONNECT.md`; pas de migration et inventaire futur exigé avant toute transition |
-| G4 | BLOQUÉ | `G4_REGISTRE_PREUVES_ET_BLOCAGES.md`: 89 % disque, 11 Go disponibles, DNS Auth absent, restore hPanel estimé à 2 h 46, coût complet/juridiction/restore applicative non démontrés |
+| G4 | BLOQUÉ | `G4_REGISTRE_PREUVES_ET_BLOCAGES.md`: capacité passée de 89 % à 67 % après suppression du cache BuildKit inutilisé; DNS Auth absent, hôte unique, restauration hPanel estimée à 2 h 46, coût complet/juridiction/restauration applicative non démontrés |
 | G5 | NON AUTORISÉ à ce jour | Condition G4 et acceptation de la matrice résiduelle manquantes |
 
 Le propriétaire a autorisé la préparation G2–G5 et le travail documentaire. Cette instruction ne change pas OPS-102, n'accepte pas implicitement le risque OPS-103, et ne remplace pas les preuves G4 exigées avant le feu vert de code.
