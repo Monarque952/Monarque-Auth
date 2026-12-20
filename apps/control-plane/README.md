@@ -111,3 +111,7 @@ only supported identity and grant events, retries transient provider failures
 with a bounded backoff, leases claimed rows for crash recovery, and moves
 exhausted events to `dead_letter`. Unsupported application events remain
 pending for a later consumer.
+
+Production configuration rejects startup unless the worker is explicitly
+enabled. This is a startup safety guard, not evidence that a live Keycloak
+reconciliation has been qualified.

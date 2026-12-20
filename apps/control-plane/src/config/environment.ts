@@ -54,6 +54,9 @@ export function validateEnvironment(environment: Record<string, unknown>) {
   ) {
     throw new Error('Keycloak admin service credentials are required in production');
   }
+  if (parsed.NODE_ENV === 'production' && !parsed.OUTBOX_WORKER_ENABLED) {
+    throw new Error('OUTBOX_WORKER_ENABLED must be true in production');
+  }
 
   return parsed;
 }
