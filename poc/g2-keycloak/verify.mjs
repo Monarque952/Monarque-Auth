@@ -608,13 +608,20 @@ try {
   const stepUpFlows = await admin(`/realms/${realm}/authentication/flows`);
   const stepUpRoot = stepUpFlows.find((flow) => flow.alias === stepUpFlowAlias);
   if (!stepUpRoot) throw new Error('Could not resolve the isolated SIPER step-up browser flow');
-  const stepUpRootChildren = await admin(`/realms/${realm}/authentication/flows/${stepUpFlowAlias}/executions`);
-  let formsFlow;
-  for (const execution of stepUpRootChildren.filter((item) => item.authenticationFlow)) {
-    const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
-    if (childFlow.alias === 'forms') formsFlow = childFlow;
+  async function findFlowContainingProvider(alias, providerId, depth = 0) {
+    if (depth > 8) throw new Error('Keycloak authentication flow nesting exceeded the expected limit');
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(alias)}/executions`);
+    if (executions.some((execution) => execution.providerId === providerId)) return alias;
+    for (const execution of executions.filter((item) => item.authenticationFlow)) {
+      const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
+      const found = await findFlowContainingProvider(childFlow.alias, providerId, depth + 1);
+      if (found) return found;
+    }
+    return undefined;
   }
-  if (!formsFlow) throw new Error('Could not resolve the forms sub-flow in the copied browser flow');
+  const formsFlowAlias = await findFlowContainingProvider(stepUpFlowAlias, 'auth-username-password-form');
+  if (!formsFlowAlias) throw new Error('Could not resolve the password forms sub-flow in the copied browser flow');
+  const formsFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}`);
   const stepUpSubflowAlias = 'SIPER phishing-resistant step-up';
   await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.alias)}/executions/flow`, {
     method: 'POST',
