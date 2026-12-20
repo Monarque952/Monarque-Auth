@@ -546,10 +546,15 @@ async function authenticatePasswordOnPage(client, username, password, page) {
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
   })) url.searchParams.set(key, value);
-  const callback = waitForCallback();
   await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
-  await page.locator('#username').fill(username);
+  const usernameField = page.locator('#username');
+  if (!(await usernameField.count())) {
+    const body = (await page.locator('body').innerText()).slice(0, 600);
+    throw new Error(`LoA1 password login form was not shown: ${body}`);
+  }
+  await usernameField.fill(username);
   await page.locator('#password').fill(password);
+  const callback = waitForCallback();
   await page.locator('#kc-login').click();
   let params;
   try { params = await callback; } catch {
