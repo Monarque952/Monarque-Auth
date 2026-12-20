@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+const booleanEnvironment = z.preprocess((value) => {
+  if (typeof value !== 'string') return value;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'true') return true;
+  if (normalized === 'false') return false;
+  return value;
+}, z.boolean());
+
 const environmentSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().trim().min(1).default('127.0.0.1'),
@@ -15,7 +23,7 @@ const environmentSchema = z.object({
   KEYCLOAK_ADMIN_CLIENT_ID: z.string().trim().min(1).max(128).optional(),
   KEYCLOAK_ADMIN_CLIENT_SECRET: z.string().min(1).max(512).optional(),
   AUTH_CONTROL_AUDIENCE: z.string().trim().min(3).max(128).optional(),
-  OUTBOX_WORKER_ENABLED: z.coerce.boolean().default(false),
+  OUTBOX_WORKER_ENABLED: booleanEnvironment.default(false),
   OUTBOX_WORKER_POLL_MS: z.coerce.number().int().min(500).max(60_000).default(5_000),
 });
 

@@ -48,6 +48,9 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
       const rows = await this.claimBatch();
       for (const row of rows) await this.deliver(row);
       return rows.length;
+    } catch (error) {
+      this.logger.warn(`Outbox polling failed (${safeErrorCode(error)})`);
+      return 0;
     } finally {
       this.running = false;
     }
@@ -60,7 +63,8 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
       const result = await client.query<OutboxRow>(
         `SELECT id, event_type, payload_minimal, attempts
          FROM outbox_event
-         WHERE state = 'pending' AND next_attempt_at <= now()
+         WHERE (state = 'pending' OR (state = 'delivering' AND next_attempt_at <= now()))
+           AND next_attempt_at <= now()
            AND event_type = ANY($1::text[])
          ORDER BY next_attempt_at, created_at
          FOR UPDATE SKIP LOCKED LIMIT 10`,
@@ -68,7 +72,8 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
       );
       if (result.rows.length) {
         await client.query(
-          `UPDATE outbox_event SET state = 'delivering', attempts = attempts + 1
+          `UPDATE outbox_event SET state = 'delivering', attempts = attempts + 1,
+             next_attempt_at = now() + interval '5 minutes'
            WHERE id = ANY($1::uuid[])`, [result.rows.map((row) => row.id)],
         );
       }
