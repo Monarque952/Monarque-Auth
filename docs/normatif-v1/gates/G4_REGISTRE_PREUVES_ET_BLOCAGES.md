@@ -1,6 +1,6 @@
 # G4 — Registre des preuves d'exploitation et points bloquants
 
-**État : BLOQUÉ — inventaire documentaire seulement, aucune qualification d'hébergement.** Dernière revue : 20 décembre 2026. Aucun service n'a été installé ou redémarré. Le seul changement VPS effectué durant cette revue a supprimé le cache BuildKit inutilisé, sans supprimer d'image, conteneur ou volume.
+**État : BLOQUÉ — inventaire documentaire seulement, aucune qualification d'hébergement.** Dernière revue : 20 décembre 2026. Aucun service Auth applicatif n'a été installé ni redémarré. Le seul déploiement distant est le vhost Nginx dédié et son certificat TLS pour `auth.monarquegrp.com`; il ne comporte aucun upstream Auth et retourne volontairement `503 not_deployed`. Le cache BuildKit inutilisé a également été supprimé, sans supprimer d'image, conteneur ou volume.
 
 ## Faits décidés et limites de preuve
 

@@ -69,7 +69,7 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 | Login global contextualisé, FR/EN, data minimale | ADOPTÉ | V1 produit |
 | Un seul admin central normal et recovery renforcé | ADOPTÉ | Procédure d'urgence à préciser/tester |
 | Hostinger KVM2 partagé; aucun nouveau serveur avant mars | CONTRAINTE CONFIRMÉE | Dev/préprod possibles, HA absente |
-| OPS-102 multi-hôtes à l'ouverture multi-apps | RÈGLE ANTÉRIEURE MAINTENUE | **Exception éventuelle OPEN, non signée** |
+| OPS-102 multi-hôtes à l'ouverture multi-apps | RÈGLE MAINTENUE | **Exception temporaire approuvée pour pilote contrôlé; OPS-102 reste non satisfait** |
 | Budget <100 USD/mois | LIMITE CONFIRMÉE | Devis/inventaire nécessaires |
 | Ancien objectif du 31 janvier 2027 | REMPLACÉ le 19/12/2026 | SIPER-first; aucune échéance garantie |
 | iOS vérifié | NON VÉRIFIÉ | Ne pas revendiquer essais sans preuve |
@@ -87,9 +87,9 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 |---|---|---|
 | G0 | PASS — réconciliation documentaire | 09/16 et l'index normatif concordent sur G1 approuvé, G2 qualifié, G3 documenté, G4 production bloqué et G5 limité dev/CI approuvé. |
 | G1 | APPROUVÉ | Décision propriétaire du 19/12/2026 et contrats candidats versionnés. |
-| G2 | PASS — qualification technique limitée | Keycloak 26.8.3, OIDC/PKCE, pairwise, grants, passkey virtuelle, rotation, upgrade/rollback patch et restore prouvés dans les runs #50599822458/#50599822464. |
+| G2 | PASS — qualification technique limitée | Keycloak 26.8.3, OIDC/PKCE, pairwise, grants, passkey virtuelle, callback step-up ACR 2, rotation, upgrade/rollback patch et restore prouvés dans le run [#50685716483](https://github.com/jupi-z/Monarque-Auth/actions/runs/50685716483). Appareils physiques et intégration control plane restent hors preuve. |
 | G3 | PASS — étude documentaire | Core/BFF connu sur SHAs `main` stables; migration Connect reportée après G6 et exige ADR/inventaire futur. |
-| G4 | BLOQUÉ | Hôte/domaine observés en hPanel/SSH; disque à 67 % après nettoyage du cache BuildKit inutilisé, DNS Auth absent, hôte unique, restauration fournisseur estimée 2 h 46; coût/juridiction et restauration Auth restent à prouver. |
+| G4 | BLOQUÉ | Hôte/domaine observés en hPanel/SSH; disque à 67 % après nettoyage du cache BuildKit inutilisé, DNS/TLS Auth confirmés mais upstream absent, hôte unique, restauration fournisseur estimée 2 h 46; coût/juridiction, mail et restauration Auth restent à prouver. |
 | G5 | APPROUVÉ — portée limitée dev/CI | Décision propriétaire du 20/12/2026; G4 production reste bloqué et aucune utilisation réelle/commerciale n'est autorisée. |
 
 Ces statuts décrivent la décision de développement, pas une qualification d'exploitation. Le G5 limité autorise uniquement le code local/CI synthétique; l'approbation production dépend toujours de G4, OPS-102 et preuves G6.
