@@ -61,4 +61,8 @@ La CI de spécification du même HEAD est verte : [Specification CI #50599822464
 - [Keycloak protocol mappers — pairwise subject](https://www.keycloak.org/admin-api/protocol-mappers)
 - [Keycloak Server Administration Guide — service accounts and passkeys](https://www.keycloak.org/docs/26.8.3/server_admin/)
 
+### Step-up administrateur — constat du run #50610866548
+
+Le contrôle G2 a comparé le token après mot de passe et après passkey sur le commit `787ddb1d26a270a20dd2da37f31fa5e90ca78fed`. Les deux parcours ont `acr=1` et aucun `amr`; `auth_time` est présent et change à chaque authentification. `auth_time` établit la fraîcheur, mais les claims actuels ne distinguent pas un facteur résistant au phishing. Les routes critiques restent donc non activées jusqu'à la configuration et la preuve d'un niveau d'assurance différenciant.
+
 Les documents d'éditeur décrivent les possibilités ; ils ne remplacent pas les preuves produites par ce POC.
