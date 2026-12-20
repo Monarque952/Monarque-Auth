@@ -20,8 +20,8 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 | G2-KC-02 | Login humain Authorization Code + PKCE S256 sur client BFF synthétique | Parcours Chromium sans ROPC ; vérification `state`, `nonce`, code exchange, issuer, audience et signature | PASS |
 | G2-KC-03 | Refus de redirect URI non enregistrée, PKCE absent/plain, et rejet par le validateur de token de mauvaises valeurs issuer/audience/nonce | Assertions négatives, avec login browser terminé pour PKCE | PASS |
 | G2-KC-04 | Sujets pairwise pour deux clients SIPER liés par le même secteur et un secteur séparé | Même sujet pour les clients de même secteur ; sujet différent pour le client partenaire | PASS |
-| G2-KC-05 | Client confidentiel service `client_credentials` | Audience `siper-api`, scope `siper:service`, aucun sujet humain ni claims RH | PASS |
-| G2-KC-06 | Grant humain SIPER ajouté puis retiré | Claims/scope changent après attribution/retrait par Admin REST ; durée du jeton déjà émis mesurée | PASS |
+| G2-KC-05 | Token humain et client confidentiel service `client_credentials` | Signature RS256, issuer, `typ=Bearer`, `azp`, `sub`, audience `siper-api`, scope applicable; aucun sujet humain ni claims RH sur le service token | PASS |
+| G2-KC-06 | Grant humain SIPER ajouté puis retiré | `siper:access` et audience SIPER absents sans grant et après retrait; durée du jeton déjà émis mesurée | PASS |
 | G2-KC-07 | Rotation du secret client de service | Ancien secret refusé, nouveau accepté, secret incorrect refusé ; aucune valeur journalisée | PASS |
 | G2-KC-08 | Logout OIDC et refresh | Refresh token refusé après logout ; durée d'accès résiduelle du JWT notée | PASS |
 | G2-KC-09 | Rotation JWKS de clés de signature | Nouveau jeton signé par la nouvelle clé ; ancienne et nouvelle clés publiées ; signatures des deux jetons validées | PASS |
@@ -44,6 +44,8 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 ## Résultats exécutés
 
 Le run [Keycloak G2 POC #50597425693](https://github.com/jupi-z/Monarque-Auth/actions/runs/50597425693) a passé les tests G2-KC-01 à 12 sur le commit `61fc9a988ab46de965c67f6dbc52a1ff5d7ad36c`. Les preuves sont synthétiques et hébergées dans GitHub Actions ; elles ne qualifient ni les appareils physiques, ni le stockage de correspondance du control plane, ni la mise à niveau/rollback, ni l'infrastructure de production.
+
+Le run [Keycloak G2 POC #50608525003](https://github.com/jupi-z/Monarque-Auth/actions/runs/50608525003) a aussi exécuté les assertions renforcées KC-05/KC-06 sur le commit `6fac8d2f6f8d5e09ab4c8964421338bf8c7cd9ab` : il valide la signature RS256 du token humain, `iss`, `typ=Bearer`, `azp`, `sub`, `aud=siper-api` et `siper:access` pour un compte avec grant ; il refuse audience et scope SIPER sans grant et après révocation. Le token service reçoit les mêmes contrôles cryptographiques et de claims avec `siper:service`, sans claims RH. La suite complète d'upgrade et de restauration G2 est restée verte.
 
 La restauration KC-12 prouve l'état Keycloak sur la même version candidate. KC-15 vérifie séparément une mise à niveau de patch et le rollback par restauration du snapshot antérieur dans un runner jetable. Cela ne prouve pas la migration d'autres versions, une mise à niveau de version mineure/majeure, ni le RPO/RTO d'une infrastructure réelle.
 
