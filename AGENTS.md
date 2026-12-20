@@ -25,7 +25,9 @@
 - **31 janvier 2027** était une cible non garantie ; le recentrage SIPER-first du 19/12/2026 la remplace comme urgence. Ne pas déclarer une plateforme supportée sans essais représentatifs du parcours livré.
 - **AUCUN CODE APPLICATIF AVANT G5**, ni dans Auth ni dans MIC. POC technique G2 documentaire/expérimental autorisé selon procédure des gates, avec comptes fictifs.
 - La carte blanche du 19/12/2026 autorise le travail de cadrage SIPER-first et l'application de la licence du dépôt SIPER à Monarque Auth ; elle ne ferme pas G0–G4 et ne remplace pas le feu vert G5 requis avant le code applicatif.
-- Pour atteindre G5, clore les critères G0–G4 sur preuves, expliciter tout point reporté compatible SIPER, faire accepter la matrice de risques et consigner le Go/No-Go. En l'absence d'un prérequis, consigner le blocage et ne pas démarrer de code applicatif.
+- Pour atteindre G5 production, clore G0–G4 sur preuves, faire accepter la matrice de risques et consigner un Go/No-Go séparé. Le G5 limité ci-dessous autorise seulement le périmètre local/CI synthétique et ne lève aucun blocage production.
+- **Décision propriétaire du 20/12/2026 : G5 limité APPROUVÉ pour rendre Auth fonctionnel en développement/CI avant mars 2027**, uniquement local/CI et avec données synthétiques. Aucun déploiement sur le VPS mutualisé, trafic réel, donnée RH réelle, pilote SIPER réel, service commercial ou intégration MIC n'est autorisé par cette approbation limitée.
+- Le propriétaire prévoit un second hôte en mars 2027. OPS-102 et G4 production restent BLOQUÉS jusqu'à mise en place et qualification de la topologie HA; aucun lancement commercial avant cette qualification. G6 reste requis avant SIPER réel.
 
 ## Frontières non négociables
 
