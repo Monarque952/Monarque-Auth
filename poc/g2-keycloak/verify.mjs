@@ -523,8 +523,8 @@ try {
   const realmFlows = await admin(`/realms/${realm}/authentication/flows`);
   const browserFlow = realmFlows.find((flow) => flow.alias === 'browser');
   if (!browserFlow) throw new Error('Keycloak browser authentication flow was not found');
-  async function describeFlow(alias) {
-    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(alias)}/executions`);
+  async function describeFlow(aliasOrId) {
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(aliasOrId)}/executions`);
     return Promise.all(executions.map(async (execution) => {
       if (!execution.authenticationFlow) {
         return {
@@ -534,20 +534,10 @@ try {
           level: execution.level,
         };
       }
-      const childAlias = execution.alias ?? execution.displayName;
-      const childFlow = realmFlows.find((flow) => flow.id === execution.flowId || flow.alias === childAlias);
-      if (!childFlow) {
-        return {
-          alias: childAlias ?? null,
-          flowId: execution.flowId ?? null,
-          requirement: execution.requirement,
-          unresolvedFlow: true,
-        };
-      }
       return {
-        alias: childFlow.alias,
+        alias: execution.displayName ?? execution.alias ?? null,
         requirement: execution.requirement,
-        executions: await describeFlow(childFlow.alias),
+        executions: await describeFlow(execution.flowId),
       };
     }));
   }
