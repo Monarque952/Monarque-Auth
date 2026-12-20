@@ -69,7 +69,16 @@ requires an active `(issuer, subject)` link to an active Monarque identity;
 operations and requires ACR `siper-phishing-resistant` with `auth_time` no more
 than five minutes old (five-second future clock tolerance). Protected
 controllers must attach the relevant guards and declare their G1 policy
-explicitly. The G2 Keycloak callback for this ACR remains unqualified, and no
-mutation route uses this guard yet; it therefore fails closed until the issuer
-provides the required claims. Production configuration requires an HTTPS
-issuer, `AUTH_CONTROL_AUDIENCE` and `DATABASE_URL`.
+explicitly. Application registration, approval and suspension use this guard.
+The G2 Keycloak callback for this ACR remains unqualified, so those routes fail
+closed until the issuer provides the required claims. Production configuration
+requires an HTTPS issuer, `AUTH_CONTROL_AUDIENCE` and `DATABASE_URL`.
+
+`KeycloakAdminClient` uses a separate `client_credentials` service client for
+user creation, email-verification actions, enable/disable and session
+revocation. It caches short-lived service tokens, retries one rejected token,
+and maps provider failures without returning raw upstream bodies. Set
+`KEYCLOAK_ADMIN_CLIENT_ID` and `KEYCLOAK_ADMIN_CLIENT_SECRET` together in the
+process environment; production configuration requires them, and they must
+not be stored in Git or the control-plane database. The adapter is not yet
+connected to an identity command or tested against a live Keycloak instance.

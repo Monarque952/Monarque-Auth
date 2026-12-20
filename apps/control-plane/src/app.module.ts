@@ -8,6 +8,7 @@ import { HealthService } from './health/health.service.js';
 import { ApplicationsModule } from './applications/applications.module.js';
 import { IdentitiesModule } from './identities/identities.module.js';
 import { OperationsModule } from './operations/operations.module.js';
+import { KeycloakModule } from './keycloak/keycloak.module.js';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { OperationsModule } from './operations/operations.module.js';
     ApplicationsModule,
     IdentitiesModule,
     OperationsModule,
+    KeycloakModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],
