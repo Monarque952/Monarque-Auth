@@ -366,6 +366,9 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     };
   });
   page.on('pageerror', (error) => console.error(`Passkey browser script error: ${error.message.slice(0, 250)}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.error(`Passkey browser console error: ${message.text().slice(0, 240)}`);
+  });
   const cdp = await context.newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', {
@@ -519,9 +522,6 @@ async function verifySiperStepUp(client, username, previousContext) {
   })) url.searchParams.set(key, value);
   const callback = waitForCallback(20000);
   await previousContext.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
-  previousContext.page.on('console', (message) => {
-    if (message.type() === 'error') console.error(`Step-up browser console error: ${message.text().slice(0, 240)}`);
-  });
   const usernameField = previousContext.page.locator('#username');
   if (await usernameField.count()) {
     await usernameField.fill(username);
