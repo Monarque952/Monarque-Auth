@@ -7,6 +7,7 @@ import { HealthController } from './health/health.controller.js';
 import { HealthService } from './health/health.service.js';
 import { ApplicationsModule } from './applications/applications.module.js';
 import { IdentitiesModule } from './identities/identities.module.js';
+import { OperationsModule } from './operations/operations.module.js';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { IdentitiesModule } from './identities/identities.module.js';
     AuthSecurityModule,
     ApplicationsModule,
     IdentitiesModule,
+    OperationsModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],
