@@ -554,7 +554,7 @@ try {
   console.log(`G2_BROWSER_FLOW_STRUCTURE=${JSON.stringify(browserFlowStructure)}`);
 
   const stepUpFlowAlias = 'siper-browser-step-up';
-  await admin(`/realms/${realm}/authentication/flows/${browserFlow.alias}/copy`, {
+  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(browserFlow.id)}/copy`, {
     method: 'POST',
     body: { newName: stepUpFlowAlias },
   }, [201]);
@@ -563,7 +563,7 @@ try {
   if (!stepUpRoot) throw new Error('Could not resolve the isolated SIPER step-up browser flow');
   async function findFlowContainingProvider(flow, providerId, depth = 0) {
     if (depth > 8) throw new Error('Keycloak authentication flow nesting exceeded the expected limit');
-    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(flow.alias)}/executions`);
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(flow.id)}/executions`);
     if (executions.some((execution) => execution.providerId === providerId)) return flow;
     for (const execution of executions.filter((item) => item.authenticationFlow)) {
       const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
@@ -574,8 +574,7 @@ try {
   }
   const formsFlow = await findFlowContainingProvider(stepUpRoot, 'auth-username-password-form');
   if (!formsFlow) throw new Error('Could not resolve the password forms sub-flow in the copied browser flow');
-  const formsFlowAlias = formsFlow.alias;
-  const baseFormsExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`);
+  const baseFormsExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.id)}/executions`);
   for (const execution of baseFormsExecutions) {
     let shouldDisable = execution.providerId === 'auth-username-password-form';
     if (execution.authenticationFlow) {
@@ -583,24 +582,24 @@ try {
       shouldDisable ||= childFlow.alias === 'Browser - Conditional 2FA';
     }
     if (shouldDisable) {
-      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`, {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.id)}/executions`, {
         method: 'PUT',
         body: { ...execution, requirement: 'DISABLED' },
       }, [204]);
     }
   }
   async function addLoaFlow(alias, provider, level, maxAge) {
-    await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions/flow`, {
+    await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.id)}/executions/flow`, {
       method: 'POST',
       body: { alias, type: 'basic-flow', description: `Synthetic G2 SIPER LoA ${level}` },
     }, [201]);
-    const parentExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`);
+    const parentExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.id)}/executions`);
     let subflow;
     for (const execution of parentExecutions.filter((item) => item.authenticationFlow)) {
       const candidate = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
       if (candidate.alias === alias) {
         subflow = candidate;
-        await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`, {
+        await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.id)}/executions`, {
           method: 'PUT',
           body: { ...execution, requirement: 'CONDITIONAL' },
         }, [204]);
@@ -608,19 +607,18 @@ try {
       }
     }
     if (!subflow) throw new Error(`Could not resolve the synthetic SIPER LoA ${level} sub-flow`);
-    const subflowAlias = subflow.alias;
     for (const executionProvider of ['conditional-level-of-authentication', provider]) {
-      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions/execution`, {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflow.id)}/executions/execution`, {
         method: 'POST',
         body: { provider: executionProvider },
       }, [201]);
     }
-    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions`);
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflow.id)}/executions`);
     const condition = executions.find((execution) => execution.providerId === 'conditional-level-of-authentication');
     const authenticator = executions.find((execution) => execution.providerId === provider);
     if (!condition?.id || !authenticator?.id) throw new Error(`Could not resolve executions for SIPER LoA ${level}`);
     for (const execution of [condition, authenticator]) {
-      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions`, {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflow.id)}/executions`, {
         method: 'PUT',
         body: { ...execution, requirement: 'REQUIRED' },
       }, [204]);

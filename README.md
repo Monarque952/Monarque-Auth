@@ -1,10 +1,10 @@
 # Monarque Auth
 
-**État du projet : décisions architecturales v0.4 (18 octobre 2026) — pré-implémentation.**
+**État du projet : réalisation G5 limitée, sur la base des décisions architecturales v0.4.**
 
 Monarque Auth est le futur service autonome d'identité, d'authentification et d'accès de **Monarque Group / LTEX**. Il doit être auto-hébergeable, accessible par protocoles ouverts et réutilisable par les applications du groupe et les partenaires expressément autorisés.
 
-> **Ce dépôt contient pour l'instant uniquement des spécifications.** Aucune version du service, de Keycloak ou de la console n'est déployée ni qualifiée. Le développement n'est pas autorisé avant validation explicite du cahier d'architecture normatif.
+> **Le code applicatif G5 est en cours de réalisation et limité au développement local/CI avec des données synthétiques.** Aucun service Auth n'est déployé ou qualifié pour un usage réel. Keycloak a fait l'objet de POC isolés G2; cela ne vaut pas qualification du parcours complet SIPER.
 
 ## Stack technologique ratifiée — 31 octobre 2026
 
@@ -18,7 +18,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 
 ## Priorité de réalisation — développeur unique + Codex
 
-**La construction est séquentielle : Monarque Auth centrée sur SIPER, SIPER comme premier consommateur réel après G6, puis extension progressive aux autres produits.** La décision du 19/12/2026 borne la première livraison aux capacités nécessaires au parcours SIPER ; elle ne lève pas G0–G5 ni le feu vert explicite G5 avant tout code. Voir [la décision de périmètre SIPER-first](docs/18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md).
+**La construction est séquentielle : Monarque Auth centrée sur SIPER, SIPER comme premier consommateur réel après G6, puis extension progressive aux autres produits.** Le propriétaire a approuvé le cahier G1 SIPER-first et le périmètre G5 limité au développement local/CI avec comptes synthétiques. Les intégrations réelles et l'usage de production restent interdits avant qualification G6 et décision de lancement. Voir [la décision de périmètre SIPER-first](docs/18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md) et [le plan G5](docs/normatif-v1/gates/G5_PLAN_DEVELOPPEMENT_ET_NO_GO.md).
 
 Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles techniques : [décision de priorisation](docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md).
 
@@ -56,7 +56,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 | **[08 — Décisions adoptées](docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md)** | **Architecture, versions, standards, comptes, sécurité, infrastructure** — prévaut sur les anciennes propositions |
 | [09 — Qualification V1](docs/09_CRITERES_DE_QUALIFICATION_V1.md) | Gates G0–G7, preuves de conformité, Go/No-Go |
 
-**Précédence au 19/12/2026 :** les documents 17–18 désignent SIPER comme premier consommateur et bornent la première livraison Auth à ce besoin. Les documents 10–11 restent des références pour MIC, après validation SIPER. Aucun logiciel Auth n'est encore livré.
+**Précédence au 19/12/2026 :** les documents 17–18 désignent SIPER comme premier consommateur et bornent la première livraison Auth à ce besoin. Les documents 10–11 restent des références pour MIC, après validation SIPER. Le dépôt comprend une base partielle du control plane et des POC G2; aucune fonctionnalité n'est déclarée complète ou qualifiée pour G6/production sur la seule base de ces livraisons.
 
 **Sémantique des documents :** `[VALIDÉ]` = décision confirmée ; `[PROPOSÉ]` = exigence technique encore soumise à approbation ; `[OUVERT]` = décision à prendre ; `[À VÉRIFIER]` = point sans preuve suffisante.
 
@@ -87,7 +87,7 @@ Monarque Auth applique la même licence source-available que SIPER ; voir [LICEN
 2. Qualifier la version corrigée de Keycloak retenu sur des essais reproductibles.
 3. Figer le modèle d'identité, les protocoles, la politique de sessions/révocation, la confidentialité, les garanties de disponibilité et les contrats d'intégration.
 4. Faire approuver les ADR bloquantes et les critères de sécurité/exploitation.
-5. **Seulement après approbation explicite**, créer le plan de réalisation et commencer l'implémentation.
+5. L'approbation limitée G5 étant acquise, poursuivre l'implémentation locale/CI avec données synthétiques selon le [plan G5](docs/normatif-v1/gates/G5_PLAN_DEVELOPPEMENT_ET_NO_GO.md); vérifier les contrôles et preuves avant de déclarer chaque capacité livrée.
 
 Voir [AGENTS.md](AGENTS.md) pour les consignes permanentes de contribution applicables aux assistants de développement.
 
