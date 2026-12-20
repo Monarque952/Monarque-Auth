@@ -99,3 +99,8 @@ Identity suspension, restoration and session revocation are exposed as
 critical, step-up protected commands. They update only the global lifecycle
 state and enqueue a minimal reconciliation event transactionally; this release
 does not claim that Keycloak has already applied the change.
+
+OAuth client metadata is readable through the application client page and the
+client detail route. Responses contain no credential material or secret
+reference. Client registration, review and activation remain separate work
+until the approved external secret-store contract is available.
