@@ -191,6 +191,23 @@ jobs:
           cd poc/g2-keycloak
           KC_IMAGE_TAG="$KC_UPGRADE_FROM_TAG" npm run verify:restore
 
+      - name: Report sanitized Keycloak failure diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! docker inspect auth-g2-keycloak >/dev/null 2>&1; then
+            echo "Keycloak container was already removed."
+            exit 0
+          fi
+          logs="$(docker logs auth-g2-keycloak 2>&1 || true)"
+          exception_classes="$(printf '%s\n' "$logs" | grep -Eo '[[:alnum:]_.]+Exception' | sort -u | tail -n 12 || true)"
+          exception_summaries="$(printf '%s\n' "$logs" | grep 'AuthenticationFlowException' | sed -E 's/.*AuthenticationFlowException: ?//' | sed -E 's/((access|refresh)?token|secret|password)[=: ]+[^ ,;]+/\1=[REDACTED]/gi' | cut -c1-240 | tail -n 3 || true)"
+          auth_stack="$(printf '%s\n' "$logs" | grep -E '^[[:space:]]+at org\.keycloak\.(authentication|protocol\.oidc)' | sed -E 's/\(.*//' | tail -n 12 || true)"
+          printf 'Keycloak exception classes (names only):\n%s\n' "${exception_classes:-none}"
+          printf 'Keycloak flow exception summaries (synthetic realm):\n%s\n' "${exception_summaries:-none}"
+          printf 'Keycloak authentication stack frames (method names only):\n%s\n' "${auth_stack:-none}"
+
       - name: Remove ephemeral IAM and database
         if: always()
         shell: bash

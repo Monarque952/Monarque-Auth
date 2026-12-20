@@ -70,9 +70,9 @@ async function admin(path, options = {}, expected = [200, 201, 204]) {
   }, expected);
 }
 
-async function tokenPost(data, clientId, secret) {
+async function tokenPost(data, clientId, secret, endpointBase = base) {
   const body = new URLSearchParams(data);
-  const response = await request(`${base}/realms/${realm}/protocol/openid-connect/token`, {
+  const response = await request(`${endpointBase}/realms/${realm}/protocol/openid-connect/token`, {
     method: 'POST',
     headers: {
       authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString('base64')}`,
@@ -135,13 +135,16 @@ async function verifyAccessToken(accessToken, expectedClient, requiredScope, exp
   }
   const claims = jwt.claims;
   const scopes = typeof claims.scope === 'string' ? claims.scope.split(/\s+/) : [];
-  if (
-    claims.iss !== expectedIssuer || claims.typ !== 'Bearer' || claims.azp !== expectedClient ||
-    typeof claims.sub !== 'string' || claims.sub.length < 1 ||
-    ![].concat(claims.aud).includes('siper-api') || !scopes.includes(requiredScope) ||
-    typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000) ||
-    (typeof claims.nbf === 'number' && claims.nbf > Math.floor(Date.now() / 1000))
-  ) throw new Error('Access Token claims do not match the SIPER contract');
+  const invalidClaims = [];
+  if (claims.iss !== expectedIssuer) invalidClaims.push('issuer');
+  if (claims.typ !== 'Bearer') invalidClaims.push('payload-typ');
+  if (claims.azp !== expectedClient) invalidClaims.push('azp');
+  if (typeof claims.sub !== 'string' || claims.sub.length < 1) invalidClaims.push('sub');
+  if (![].concat(claims.aud).includes('siper-api')) invalidClaims.push('audience');
+  if (!scopes.includes(requiredScope)) invalidClaims.push('scope');
+  if (typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000)) invalidClaims.push('expiry');
+  if (typeof claims.nbf === 'number' && claims.nbf > Math.floor(Date.now() / 1000)) invalidClaims.push('not-before');
+  if (invalidClaims.length) throw new Error(`Access Token claims do not match the SIPER contract: ${invalidClaims.join(',')}`);
   return claims;
 }
 
@@ -402,12 +405,16 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code: registrationParams.get('code'),
     redirect_uri: client.redirectUri,
     code_verifier: registrationVerifier,
-  }, client.clientId, client.secret);
+  }, client.clientId, client.secret, passkeyBase);
   if (registrationTokens.status !== 200) throw new Error('Passkey enrollment authorization code exchange failed');
   await verifyIdToken(registrationTokens.body.id_token, client.clientId, registrationNonce, `${passkeyBase}/realms/${realm}`);
   const credentials = await admin(`/realms/${realm}/users/${user.id}/credentials`);
   if (!credentials.some((credential) => credential.type === 'webauthn-passwordless')) {
     throw new Error('Keycloak did not persist a passwordless WebAuthn credential');
+  }
+  const enrolledUser = await admin(`/realms/${realm}/users/${user.id}`);
+  if ((enrolledUser.requiredActions ?? []).includes(registrationAction)) {
+    throw new Error('Keycloak retained the passkey enrollment action after successful registration');
   }
 
   await context.clearCookies();
@@ -428,7 +435,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   })) loginUrl.searchParams.set(key, value);
   await page.goto(loginUrl.toString(), { waitUntil: 'domcontentloaded' });
   await page.locator('#username').fill(username);
-  const passkeyButton = page.getByText(/sign in with passkey/i).first();
+  const passkeyButton = page.locator('#authenticateWebAuthnButton');
   if (!(await passkeyButton.count())) {
     const body = (await page.locator('body').innerText()).slice(0, 600);
     throw new Error(`Passkey sign-in control was not available: ${body}`);
@@ -442,7 +449,6 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     throw new Error(`Passkey login did not finish: ${body}`);
   }
   callbackWaiter = undefined;
-  await context.close();
   if (loginParams.get('error') || loginParams.get('state') !== loginState || !loginParams.get('code')) {
     throw new Error('Passkey login did not return a valid OIDC callback');
   }
@@ -451,7 +457,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code: loginParams.get('code'),
     redirect_uri: client.redirectUri,
     code_verifier: loginVerifier,
-  }, client.clientId, client.secret);
+  }, client.clientId, client.secret, passkeyBase);
   if (loginTokens.status !== 200) throw new Error('Passkey login authorization code exchange failed');
   const idClaims = await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce, `${passkeyBase}/realms/${realm}`);
   const accessClaims = parseJwt(loginTokens.body.access_token).claims;
@@ -465,6 +471,8 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     accessToken: {
       ...authenticationContext(accessClaims),
     },
+    context,
+    page,
   };
 }
 
@@ -520,6 +528,110 @@ try {
     },
   }, [201]);
 
+  const realmFlows = await admin(`/realms/${realm}/authentication/flows`);
+  const browserFlow = realmFlows.find((flow) => flow.alias === 'browser');
+  if (!browserFlow) throw new Error('Keycloak browser authentication flow was not found');
+  async function describeFlow(aliasOrId) {
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(aliasOrId)}/executions`);
+    return Promise.all(executions.map(async (execution) => {
+      if (!execution.authenticationFlow) {
+        return {
+          alias: execution.displayName ?? execution.alias,
+          providerId: execution.providerId,
+          requirement: execution.requirement,
+          level: execution.level,
+        };
+      }
+      const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
+      return {
+        alias: childFlow.alias,
+        requirement: execution.requirement,
+        executions: await describeFlow(childFlow.alias),
+      };
+    }));
+  }
+  const browserFlowStructure = await describeFlow(browserFlow.alias);
+  console.log(`G2_BROWSER_FLOW_STRUCTURE=${JSON.stringify(browserFlowStructure)}`);
+
+  const stepUpFlowAlias = 'siper-browser-step-up';
+  await admin(`/realms/${realm}/authentication/flows/${browserFlow.alias}/copy`, {
+    method: 'POST',
+    body: { newName: stepUpFlowAlias },
+  }, [201]);
+  const stepUpFlows = await admin(`/realms/${realm}/authentication/flows`);
+  const stepUpRoot = stepUpFlows.find((flow) => flow.alias === stepUpFlowAlias);
+  if (!stepUpRoot) throw new Error('Could not resolve the isolated SIPER step-up browser flow');
+  async function findFlowContainingProvider(flow, providerId, depth = 0) {
+    if (depth > 8) throw new Error('Keycloak authentication flow nesting exceeded the expected limit');
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(flow.alias)}/executions`);
+    if (executions.some((execution) => execution.providerId === providerId)) return flow;
+    for (const execution of executions.filter((item) => item.authenticationFlow)) {
+      const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
+      const found = await findFlowContainingProvider(childFlow, providerId, depth + 1);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  const formsFlow = await findFlowContainingProvider(stepUpRoot, 'auth-username-password-form');
+  if (!formsFlow) throw new Error('Could not resolve the password forms sub-flow in the copied browser flow');
+  const formsFlowAlias = formsFlow.alias;
+  const baseFormsExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`);
+  for (const execution of baseFormsExecutions) {
+    let shouldDisable = execution.providerId === 'auth-username-password-form';
+    if (execution.authenticationFlow) {
+      const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
+      shouldDisable ||= childFlow.alias === 'Browser - Conditional 2FA';
+    }
+    if (shouldDisable) {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`, {
+        method: 'PUT',
+        body: { ...execution, requirement: 'DISABLED' },
+      }, [204]);
+    }
+  }
+  async function addLoaFlow(alias, provider, level, maxAge) {
+    await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions/flow`, {
+      method: 'POST',
+      body: { alias, type: 'basic-flow', description: `Synthetic G2 SIPER LoA ${level}` },
+    }, [201]);
+    const parentExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`);
+    let subflow;
+    for (const execution of parentExecutions.filter((item) => item.authenticationFlow)) {
+      const candidate = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
+      if (candidate.alias === alias) {
+        subflow = candidate;
+        await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`, {
+          method: 'PUT',
+          body: { ...execution, requirement: 'CONDITIONAL' },
+        }, [204]);
+        break;
+      }
+    }
+    if (!subflow) throw new Error(`Could not resolve the synthetic SIPER LoA ${level} sub-flow`);
+    const subflowAlias = subflow.alias;
+    for (const executionProvider of ['conditional-level-of-authentication', provider]) {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions/execution`, {
+        method: 'POST',
+        body: { provider: executionProvider },
+      }, [201]);
+    }
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions`);
+    const condition = executions.find((execution) => execution.providerId === 'conditional-level-of-authentication');
+    const authenticator = executions.find((execution) => execution.providerId === provider);
+    if (!condition?.id || !authenticator?.id) throw new Error(`Could not resolve executions for SIPER LoA ${level}`);
+    for (const execution of [condition, authenticator]) {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions`, {
+        method: 'PUT',
+        body: { ...execution, requirement: 'REQUIRED' },
+      }, [204]);
+    }
+    await admin(`/realms/${realm}/authentication/executions/${condition.id}/config`, {
+      method: 'POST',
+      body: { alias: `SIPER LoA ${level}`, config: { 'loa-condition-level': String(level), 'loa-max-age': String(maxAge) } },
+    }, [201]);
+  }
+  await addLoaFlow('SIPER LoA 1 password', 'auth-username-password-form', 1, '36000');
+  await addLoaFlow('SIPER LoA 2 passkey', 'webauthn-authenticator-passwordless', 2, '0');
   const loginPassword = randomSecret();
   const humanWithGrant = await createUser('synthetic-employee-granted', loginPassword);
   const userWithoutGrantPassword = randomSecret();
@@ -610,7 +722,8 @@ try {
   if ([].concat(ungrantedAccess.claims.aud).includes('siper-api')) {
     fail('G2-KC-06', 'human access token without an active SIPER grant received the SIPER audience');
   }
-  record('G2-KC-05', `human access token signature and SIPER claims validated; aud, siper:access and azp match client ${humanA.clientId}`);
+  const humanAccessJwt = parseJwt(first.tokens.access_token);
+  record('G2-KC-05', `human access token signature and SIPER claims validated; aud, siper:access and azp match client ${humanA.clientId}; protected typ=${humanAccessJwt.header.typ ?? 'absent'}, payload typ=${humanAccessJwt.claims.typ ?? 'absent'}`);
   await admin(`/realms/${realm}/users/${humanWithGrant.id}/role-mappings/realm`, {
     method: 'DELETE',
     body: [role],
@@ -761,8 +874,26 @@ try {
 
   const passkeyPassword = randomSecret();
   const passkeyUser = await createUser('synthetic-passkey-user', passkeyPassword);
+  await admin(`/realms/${realm}/users/${passkeyUser.id}/role-mappings/realm`, {
+    method: 'POST',
+    body: [role],
+  }, [204]);
   const passkeyContext = await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
-  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: passkeyContext })}`);
+  const stepUpRealm = await admin(`/realms/${realm}`);
+  await admin(`/realms/${realm}`, {
+    method: 'PUT',
+    body: {
+      ...stepUpRealm,
+      browserFlow: stepUpFlowAlias,
+      attributes: { ...stepUpRealm.attributes, 'acr.loa.map': '{"1":1,"siper-phishing-resistant":2}' },
+    },
+  }, [204]);
+  const boundRealm = await admin(`/realms/${realm}`);
+  if (boundRealm.browserFlow !== stepUpFlowAlias || boundRealm.attributes?.['acr.loa.map'] !== '{"1":1,"siper-phishing-resistant":2}') {
+    throw new Error('SIPER step-up realm binding or ACR-to-LoA mapping was not persisted');
+  }
+  await passkeyContext.context.close();
+  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: { idToken: passkeyContext.idToken, accessToken: passkeyContext.accessToken } })}`);
 
   const summary = {
     result: 'PASS',
