@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createRemoteJWKSet } from 'jose';
 import { DatabaseModule } from '../database/database.module.js';
 import { AccessTokenVerifier } from './access-token-verifier.js';
-import { AccessTokenGuard, ScopeGuard } from './auth-guards.js';
+import { AccessTokenGuard, ScopeGuard, StepUpGuard } from './auth-guards.js';
 import { ActorStatusService } from './actor-status.service.js';
 
 @Module({
@@ -32,7 +32,8 @@ import { ActorStatusService } from './actor-status.service.js';
     ActorStatusService,
     AccessTokenGuard,
     ScopeGuard,
+    StepUpGuard,
   ],
-  exports: [AccessTokenGuard, ScopeGuard, AccessTokenVerifier, ActorStatusService],
+  exports: [AccessTokenGuard, ScopeGuard, StepUpGuard, AccessTokenVerifier, ActorStatusService],
 })
 export class AuthSecurityModule {}
