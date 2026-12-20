@@ -637,6 +637,9 @@ try {
   const refresh = await tokenPost({ grant_type: 'refresh_token', refresh_token: userToken.refresh_token }, humanA.clientId, humanA.secret);
   if (refresh.status === 200) fail('G2-KC-08', 'refresh token remained valid after logout');
   const issued = JSON.parse(Buffer.from(userToken.access_token.split('.')[1], 'base64url').toString('utf8'));
+  if (issued.typ !== 'Bearer' || typeof issued.sub !== 'string' || issued.sub.length < 1) {
+    fail('G2-KC-05', 'Keycloak access token did not carry an access-token type and subject');
+  }
   record('G2-KC-08', `logout invalidated refresh token; access-token lifetime ${issued.exp - issued.iat}s (JWT remains independently verifiable until expiry)`);
 
   const oldKid = parseJwt(first.tokens.id_token).header.kid;
