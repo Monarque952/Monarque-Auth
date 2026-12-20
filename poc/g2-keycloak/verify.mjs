@@ -480,10 +480,16 @@ async function verifySiperStepUp(client, username, previousContext) {
   if (!previousContext.authTime || previousContext.acr === 'siper-phishing-resistant') {
     throw new Error('Step-up needs a prior lower-assurance authentication context');
   }
+  // WebAuthn credentials are scoped to their relying-party origin. The
+  // enrollment journey uses localhost, so keep both the password and ACR
+  // step-up requests on that same host instead of switching to 127.0.0.1.
+  const passkeyBaseUrl = new URL(base);
+  passkeyBaseUrl.hostname = 'localhost';
+  const passkeyBase = passkeyBaseUrl.origin;
   const verifier = randomSecret();
   const state = randomSecret();
   const nonce = randomSecret();
-  const url = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  const url = new URL(`${passkeyBase}/realms/${realm}/protocol/openid-connect/auth`);
   for (const [key, value] of Object.entries({
     client_id: client.clientId,
     response_type: 'code',
@@ -524,8 +530,13 @@ async function verifySiperStepUp(client, username, previousContext) {
     code_verifier: verifier,
   }, client.clientId, client.secret);
   if (tokens.status !== 200) throw new Error(`SIPER step-up code exchange returned ${tokens.status}`);
-  await verifyIdToken(tokens.body.id_token, client.clientId, nonce);
-  const claims = await verifyAccessToken(tokens.body.access_token, client.clientId, 'siper:access');
+  await verifyIdToken(tokens.body.id_token, client.clientId, nonce, `${passkeyBase}/realms/${realm}`);
+  const claims = await verifyAccessToken(
+    tokens.body.access_token,
+    client.clientId,
+    'siper:access',
+    `${passkeyBase}/realms/${realm}`,
+  );
   const now = Math.floor(Date.now() / 1000);
   if (
     claims.acr !== 'siper-phishing-resistant' || typeof claims.auth_time !== 'number' ||
@@ -538,7 +549,9 @@ async function authenticatePasswordOnPage(client, username, password, page) {
   const verifier = randomSecret();
   const state = randomSecret();
   const nonce = randomSecret();
-  const url = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  const passkeyBaseUrl = new URL(base);
+  passkeyBaseUrl.hostname = 'localhost';
+  const url = new URL(`${passkeyBaseUrl.origin}/realms/${realm}/protocol/openid-connect/auth`);
   for (const [key, value] of Object.entries({
     client_id: client.clientId,
     response_type: 'code',
