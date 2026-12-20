@@ -191,6 +191,21 @@ jobs:
           cd poc/g2-keycloak
           KC_IMAGE_TAG="$KC_UPGRADE_FROM_TAG" npm run verify:restore
 
+      - name: Report sanitized Keycloak failure diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! docker inspect auth-g2-keycloak >/dev/null 2>&1; then
+            echo "Keycloak container was already removed."
+            exit 0
+          fi
+          logs="$(docker logs auth-g2-keycloak 2>&1 || true)"
+          exception_classes="$(printf '%s\n' "$logs" | grep -Eo '[[:alnum:]_.]+Exception' | sort -u | tail -n 12 || true)"
+          auth_stack="$(printf '%s\n' "$logs" | grep -E '^[[:space:]]+at org\.keycloak\.(authentication|protocol\.oidc)' | sed -E 's/\(.*//' | tail -n 12 || true)"
+          printf 'Keycloak exception classes (names only):\n%s\n' "${exception_classes:-none}"
+          printf 'Keycloak authentication stack frames (method names only):\n%s\n' "${auth_stack:-none}"
+
       - name: Remove ephemeral IAM and database
         if: always()
         shell: bash
