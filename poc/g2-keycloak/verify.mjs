@@ -609,9 +609,12 @@ try {
   const stepUpRoot = stepUpFlows.find((flow) => flow.alias === stepUpFlowAlias);
   if (!stepUpRoot) throw new Error('Could not resolve the isolated SIPER step-up browser flow');
   const stepUpRootChildren = await admin(`/realms/${realm}/authentication/flows/${stepUpFlowAlias}/executions`);
-  const formsExecution = stepUpRootChildren.find((execution) => execution.authenticationFlow && execution.displayName === 'forms');
-  if (!formsExecution) throw new Error('Could not resolve the forms sub-flow in the copied browser flow');
-  const formsFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsExecution.flowId)}`);
+  let formsFlow;
+  for (const execution of stepUpRootChildren.filter((item) => item.authenticationFlow)) {
+    const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
+    if (childFlow.alias === 'forms') formsFlow = childFlow;
+  }
+  if (!formsFlow) throw new Error('Could not resolve the forms sub-flow in the copied browser flow');
   const stepUpSubflowAlias = 'SIPER phishing-resistant step-up';
   await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.alias)}/executions/flow`, {
     method: 'POST',
