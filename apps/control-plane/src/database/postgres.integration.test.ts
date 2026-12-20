@@ -6,6 +6,7 @@ import { Pool } from 'pg';
 import type { AuthenticatedPrincipal } from '../auth/access-token-verifier.js';
 import { ApplicationsService } from '../applications/applications.service.js';
 import { IdentitiesService } from '../identities/identities.service.js';
+import { AuditService, OperationsService } from '../operations/operations.service.js';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -103,6 +104,18 @@ test('application registration commits an audited idempotent operation and a min
       [created.id],
     );
     assert.deepEqual(events.rows[0], { audit_count: 1, outbox_count: 1, operation_count: 1 });
+    const operation = await pool.query<{ id: string }>(
+      "SELECT id FROM control_operation WHERE target_type = 'application' AND target_id = $1",
+      [created.id],
+    );
+    const operationState = await new OperationsService(pool).get(operation.rows[0]!.id);
+    assert.equal(operationState.status, 'succeeded');
+    const auditPage = await new AuditService(pool).list(
+      new Date(now.getTime() - 60_000).toISOString(),
+      new Date(now.getTime() + 60_000).toISOString(),
+      '100',
+    );
+    assert.equal(auditPage.items.some((event) => event.targetId === created.id), true);
   } finally {
     const operations = await pool.query<{ id: string }>(
       "SELECT id FROM control_operation WHERE target_type = 'application' AND target_id IN (SELECT id::text FROM application_registration WHERE slug = $1)",
