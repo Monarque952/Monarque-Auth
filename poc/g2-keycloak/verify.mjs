@@ -116,6 +116,27 @@ async function verifyIdToken(idToken, expectedClient, expectedNonce, expectedIss
   return claims;
 }
 
+async function verifyAccessToken(accessToken, expectedClient, requiredScope, expectedIssuer = `${base}/realms/${realm}`) {
+  const jwt = parseJwt(accessToken);
+  const keys = await (await request(`${base}/realms/${realm}/protocol/openid-connect/certs`)).json();
+  const jwk = keys.keys.find((key) => key.kid === jwt.header.kid);
+  if (!jwk || jwt.header.alg !== 'RS256') throw new Error('Access Token uses an unknown key or algorithm');
+  const publicKey = createPublicKey({ key: jwk, format: 'jwk' });
+  if (!verify('RSA-SHA256', Buffer.from(jwt.signingInput), publicKey, jwt.signature)) {
+    throw new Error('Access Token signature validation failed');
+  }
+  const claims = jwt.claims;
+  const scopes = typeof claims.scope === 'string' ? claims.scope.split(/\s+/) : [];
+  if (
+    claims.iss !== expectedIssuer || claims.typ !== 'Bearer' || claims.azp !== expectedClient ||
+    typeof claims.sub !== 'string' || claims.sub.length < 1 ||
+    ![].concat(claims.aud).includes('siper-api') || !scopes.includes(requiredScope) ||
+    typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000) ||
+    (typeof claims.nbf === 'number' && claims.nbf > Math.floor(Date.now() / 1000))
+  ) throw new Error('Access Token claims do not match the SIPER contract');
+  return claims;
+}
+
 async function createClient(clientId, { service = false, pairwise = false, clientRedirectUri = redirectUri } = {}) {
   const secret = randomSecret();
   const client = await admin(`/realms/${realm}/clients`, {
@@ -501,6 +522,17 @@ try {
       name: 'siper:access',
       protocol: 'openid-connect',
       attributes: { 'display.on.consent.screen': 'false', 'include.in.token.scope': 'true' },
+      protocolMappers: [{
+        name: 'siper-api-audience',
+        protocol: 'openid-connect',
+        protocolMapper: 'oidc-audience-mapper',
+        config: {
+          'included.custom.audience': 'siper-api',
+          'id.token.claim': 'false',
+          'access.token.claim': 'true',
+          'userinfo.token.claim': 'false',
+        },
+      }],
     },
   }, [201]);
   const accessScopes = await admin(`/realms/${realm}/client-scopes`);
@@ -547,6 +579,20 @@ try {
   if (!first.tokens.scope?.split(' ').includes('siper:access') || noGrant.tokens.scope?.split(' ').includes('siper:access')) {
     fail('G2-KC-06', 'siper:access scope is not conditionally issued by the user grant');
   }
+  let grantedAccess;
+  try {
+    grantedAccess = await verifyAccessToken(first.tokens.access_token, humanA.clientId, 'siper:access');
+  } catch {
+    fail('G2-KC-05', 'human access token does not satisfy signed SIPER audience, scope, azp, sub, typ and RS256 checks');
+  }
+  if (grantedAccess.sub !== first.claims.sub) {
+    fail('G2-KC-05', 'human access-token subject does not match the pairwise OIDC subject');
+  }
+  const ungrantedAccess = parseJwt(noGrant.tokens.access_token);
+  if ([].concat(ungrantedAccess.claims.aud).includes('siper-api')) {
+    fail('G2-KC-06', 'human access token without an active SIPER grant received the SIPER audience');
+  }
+  record('G2-KC-05', `human access token signature and SIPER claims validated; aud, siper:access and azp match client ${humanA.clientId}`);
   await admin(`/realms/${realm}/users/${humanWithGrant.id}/role-mappings/realm`, {
     method: 'DELETE',
     body: [role],
@@ -554,6 +600,10 @@ try {
   const afterRevoke = await authorize(browser, humanA, 'synthetic-employee-granted', loginPassword);
   const revokedRoles = JSON.parse(Buffer.from(afterRevoke.tokens.access_token.split('.')[1], 'base64url').toString('utf8')).realm_access?.roles ?? [];
   if (revokedRoles.includes(roleName)) fail('G2-KC-06', 'new access token still contains the removed application grant');
+  const revokedAccess = parseJwt(afterRevoke.tokens.access_token);
+  if ([].concat(revokedAccess.claims.aud).includes('siper-api') || String(revokedAccess.claims.scope).split(/\s+/).includes('siper:access')) {
+    fail('G2-KC-06', 'new access token retained SIPER audience or scope after grant revocation');
+  }
   record('G2-KC-06', `supported Admin REST role assignment/revocation changes new tokens; previously issued token lifetime is ${first.claims.exp - first.claims.iat}s`);
 
   const service = await createClient('siper-service', { service: true });
@@ -583,7 +633,7 @@ try {
   }, [204]);
   const serviceToken = await tokenPost({ grant_type: 'client_credentials', scope: 'siper:service' }, service.clientId, service.secret);
   if (serviceToken.status !== 200) fail('G2-KC-05', 'client_credentials token was not issued for the confidential service client');
-  const serviceAccess = JSON.parse(Buffer.from(serviceToken.body.access_token.split('.')[1], 'base64url').toString('utf8'));
+  const serviceAccess = await verifyAccessToken(serviceToken.body.access_token, service.clientId, 'siper:service');
   if (![].concat(serviceAccess.aud).includes('siper-api') || !String(serviceAccess.scope).includes('siper:service')) {
     fail('G2-KC-05', 'service token lacks the approved SIPER audience or scope');
   }
@@ -636,10 +686,7 @@ try {
   if (logoutResponse.status !== 204) fail('G2-KC-08', 'RP-initiated logout with refresh token failed');
   const refresh = await tokenPost({ grant_type: 'refresh_token', refresh_token: userToken.refresh_token }, humanA.clientId, humanA.secret);
   if (refresh.status === 200) fail('G2-KC-08', 'refresh token remained valid after logout');
-  const issued = JSON.parse(Buffer.from(userToken.access_token.split('.')[1], 'base64url').toString('utf8'));
-  if (issued.typ !== 'Bearer' || typeof issued.sub !== 'string' || issued.sub.length < 1) {
-    fail('G2-KC-05', 'Keycloak access token did not carry an access-token type and subject');
-  }
+  const issued = grantedAccess;
   record('G2-KC-08', `logout invalidated refresh token; access-token lifetime ${issued.exp - issued.iat}s (JWT remains independently verifiable until expiry)`);
 
   const oldKid = parseJwt(first.tokens.id_token).header.kid;
