@@ -533,7 +533,13 @@ try {
   if (!browserFlow) throw new Error('Keycloak browser authentication flow was not found');
   async function flowByReference(reference) {
     const flows = await admin(`/realms/${realm}/authentication/flows`);
-    return flows.find((flow) => flow.id === reference || flow.alias === reference);
+    const listedFlow = flows.find((flow) => flow.id === reference || flow.alias === reference);
+    if (listedFlow) return listedFlow;
+    try {
+      return await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(reference)}`);
+    } catch {
+      return undefined;
+    }
   }
   async function describeFlow(aliasOrId) {
     const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(aliasOrId)}/executions`);
