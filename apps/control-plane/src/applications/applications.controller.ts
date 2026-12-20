@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -46,6 +47,36 @@ export class ApplicationsController {
     @Query('cursor') cursor?: string,
   ) {
     return this.applications.listAccessGrants(id, limit, cursor);
+  }
+
+  @Put(':applicationId/access-grants/:identityId')
+  @HttpCode(202)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  grantAccess(
+    @Param('applicationId', new ParseUUIDPipe({ version: '4' })) applicationId: string,
+    @Param('identityId', new ParseUUIDPipe({ version: '4' })) identityId: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.grantAccess(applicationId, identityId, body, principal, idempotencyKey, correlationId);
+  }
+
+  @Post(':applicationId/access-grants/:identityId/revoke')
+  @HttpCode(202)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  revokeAccess(
+    @Param('applicationId', new ParseUUIDPipe({ version: '4' })) applicationId: string,
+    @Param('identityId', new ParseUUIDPipe({ version: '4' })) identityId: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.revokeAccess(applicationId, identityId, body, principal, idempotencyKey, correlationId);
   }
 
   @Post()
