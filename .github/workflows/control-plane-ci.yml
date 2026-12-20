@@ -25,6 +25,20 @@ jobs:
   quality:
     name: Build, typecheck and test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: monarque_auth_ci
+          POSTGRES_USER: monarque_auth
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U monarque_auth -d monarque_auth_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,3 +59,10 @@ jobs:
       - name: Build and test health contract
         working-directory: apps/control-plane
         run: npm test
+      - name: Apply and verify idempotent database migration
+        working-directory: apps/control-plane
+        env:
+          DATABASE_URL: postgresql://monarque_auth:ci-only-password@127.0.0.1:5432/monarque_auth_ci
+        run: |
+          npm run db:migrate
+          npm run db:migrate

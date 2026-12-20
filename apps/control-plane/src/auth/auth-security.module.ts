@@ -33,6 +33,6 @@ import { ActorStatusService } from './actor-status.service.js';
     AccessTokenGuard,
     ScopeGuard,
   ],
-  exports: [AccessTokenGuard, ScopeGuard],
+  exports: [AccessTokenGuard, ScopeGuard, AccessTokenVerifier, ActorStatusService],
 })
 export class AuthSecurityModule {}
