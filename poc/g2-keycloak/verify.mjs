@@ -409,6 +409,10 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   if (!credentials.some((credential) => credential.type === 'webauthn-passwordless')) {
     throw new Error('Keycloak did not persist a passwordless WebAuthn credential');
   }
+  const enrolledUser = await admin(`/realms/${realm}/users/${user.id}`);
+  if ((enrolledUser.requiredActions ?? []).includes(registrationAction)) {
+    throw new Error('Keycloak retained the passkey enrollment action after successful registration');
+  }
 
   await context.clearCookies();
   const loginVerifier = randomSecret();
@@ -547,7 +551,12 @@ async function authenticatePasswordOnPage(client, username, password, page) {
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();
-  const params = await callback;
+  let params;
+  try { params = await callback; } catch {
+    callbackWaiter = undefined;
+    const body = (await page.locator('body').innerText()).slice(0, 600);
+    throw new Error(`LoA1 password authorization did not finish: ${body}`);
+  }
   callbackWaiter = undefined;
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
     throw new Error('LoA1 password authorization did not return a valid callback');
