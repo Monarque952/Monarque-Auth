@@ -8,7 +8,7 @@
 | G1 | Baseline SIPER-first des chapitres 00–27, matrices tests/flux/erreurs et contrats | APPROUVÉ explicitement par le propriétaire le 19/12/2026; extensions hors périmètre restent proposées |
 | G2 | POC Keycloak reproductible, protocole, WebAuthn, pairwise, fédération, mises à niveau | PASS — candidat Keycloak 26.8.3 SIPER-first qualifié dans CI isolée; upgrade/rollback patch inclus |
 | G3 | inventaire/document de compatibilité Monarque Connect, **sans modifier son code** | PASS — Core et BFF connu documentés sur `main`; transition Connect exclue jusqu'après G6 et décision ADR ultérieure |
-| G4 | inventaire VPS, coût, risques, backup, sécurité, domaines, topologie, modèles d'accès | BLOQUÉ — inventaire hPanel/SSH effectué; DNS Auth absent, disque 89 %, backups hebdo (restauration estimée 2 h 46), coût/juridiction et reprise Auth non validés |
+| G4 | inventaire VPS, coût, risques, backup, sécurité, domaines, topologie, modèles d'accès | BLOQUÉ — inventaire hPanel/SSH effectué; disque 67 % après suppression du cache BuildKit inutilisé, DNS Auth absent, hôte unique, backups hebdo (restauration estimée 2 h 46), coût/juridiction et reprise Auth non validés |
 | G5 | approbation propriétaire explicite, plan Codex, CI, exigences et go/no-go de développement | NO-GO — G2–G4 restent ouverts; aucun code applicatif |
 | G6 | Livraison Auth centrée SIPER, qualifiée sur clients de référence et données synthétiques, avec sécurité et restauration | NON EXÉCUTÉ |
 | G7 | Premier pilote réel SIPER après G6, puis extension ultérieure à MIC selon contrat et décision séparés | DIFFÉRÉ |
