@@ -15,6 +15,8 @@ const environmentSchema = z.object({
   KEYCLOAK_ADMIN_CLIENT_ID: z.string().trim().min(1).max(128).optional(),
   KEYCLOAK_ADMIN_CLIENT_SECRET: z.string().min(1).max(512).optional(),
   AUTH_CONTROL_AUDIENCE: z.string().trim().min(3).max(128).optional(),
+  OUTBOX_WORKER_ENABLED: z.coerce.boolean().default(false),
+  OUTBOX_WORKER_POLL_MS: z.coerce.number().int().min(500).max(60_000).default(5_000),
 });
 
 export function validateEnvironment(environment: Record<string, unknown>) {
