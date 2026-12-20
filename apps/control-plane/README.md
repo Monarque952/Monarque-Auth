@@ -108,5 +108,6 @@ until the approved external secret-store contract is available.
 
 `OUTBOX_WORKER_ENABLED` is `false` by default. When enabled, the worker claims
 only supported identity and grant events, retries transient provider failures
-with a bounded backoff, and moves exhausted events to `dead_letter`. Unsupported
-application events remain pending for a later consumer.
+with a bounded backoff, leases claimed rows for crash recovery, and moves
+exhausted events to `dead_letter`. Unsupported application events remain
+pending for a later consumer.
