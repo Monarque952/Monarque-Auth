@@ -1000,7 +1000,7 @@ try {
     body: {
       ...stepUpRealm,
       browserFlow: stepUpFlowAlias,
-      attributes: { ...stepUpRealm.attributes, 'acr.loa.map': '{"siper-phishing-resistant":2}' },
+      attributes: { ...stepUpRealm.attributes, 'acr.loa.map': '{"1":1,"siper-phishing-resistant":2}' },
     },
   }, [204]);
   await passkeyContext.context.clearCookies();
