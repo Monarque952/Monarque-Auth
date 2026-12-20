@@ -477,11 +477,15 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
 }
 
 async function authorizePhishingResistantStepUp(page, client, username, password) {
+  // Keep the step-up request on the same origin as passkey enrollment/login.
+  // WebAuthn binds the credential to the RP origin; localhost and 127.0.0.1
+  // are intentionally different origins even when they reach the same server.
+  const passkeyBase = 'http://localhost:8080';
   const verifier = randomSecret();
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const state = randomSecret();
   const nonce = randomSecret();
-  const url = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  const url = new URL(`${passkeyBase}/realms/${realm}/protocol/openid-connect/auth`);
   for (const [key, value] of Object.entries({
     client_id: client.clientId,
     response_type: 'code',
@@ -524,7 +528,7 @@ async function authorizePhishingResistantStepUp(page, client, username, password
     code: params.get('code'),
     redirect_uri: client.redirectUri,
     code_verifier: verifier,
-  }, client.clientId, client.secret);
+  }, client.clientId, client.secret, passkeyBase);
   if (exchange.status !== 200 || !exchange.body.access_token) {
     throw new Error(`Step-up authorization code exchange returned ${exchange.status}`);
   }
