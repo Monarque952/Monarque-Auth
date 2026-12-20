@@ -135,13 +135,16 @@ async function verifyAccessToken(accessToken, expectedClient, requiredScope, exp
   }
   const claims = jwt.claims;
   const scopes = typeof claims.scope === 'string' ? claims.scope.split(/\s+/) : [];
-  if (
-    claims.iss !== expectedIssuer || claims.typ !== 'Bearer' || claims.azp !== expectedClient ||
-    typeof claims.sub !== 'string' || claims.sub.length < 1 ||
-    ![].concat(claims.aud).includes('siper-api') || !scopes.includes(requiredScope) ||
-    typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000) ||
-    (typeof claims.nbf === 'number' && claims.nbf > Math.floor(Date.now() / 1000))
-  ) throw new Error('Access Token claims do not match the SIPER contract');
+  const invalidClaims = [];
+  if (claims.iss !== expectedIssuer) invalidClaims.push('issuer');
+  if (claims.typ !== 'Bearer') invalidClaims.push('payload-typ');
+  if (claims.azp !== expectedClient) invalidClaims.push('azp');
+  if (typeof claims.sub !== 'string' || claims.sub.length < 1) invalidClaims.push('sub');
+  if (![].concat(claims.aud).includes('siper-api')) invalidClaims.push('audience');
+  if (!scopes.includes(requiredScope)) invalidClaims.push('scope');
+  if (typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000)) invalidClaims.push('expiry');
+  if (typeof claims.nbf === 'number' && claims.nbf > Math.floor(Date.now() / 1000)) invalidClaims.push('not-before');
+  if (invalidClaims.length) throw new Error(`Access Token claims do not match the SIPER contract: ${invalidClaims.join(',')}`);
   return claims;
 }
 
