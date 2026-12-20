@@ -661,13 +661,12 @@ try {
     method: 'PUT',
     body: {
       ...stepUpRealmRepresentation,
-      browserFlow: stepUpFlowAlias,
       attributes: { ...stepUpRealmRepresentation.attributes, 'acr.loa.map': '{"siper-phishing-resistant":2}' },
     },
   }, [204]);
   const configuredRealm = await admin(`/realms/${realm}`);
-  if (configuredRealm.browserFlow !== stepUpFlowAlias || configuredRealm.attributes?.['acr.loa.map'] !== '{"siper-phishing-resistant":2}') {
-    throw new Error('Isolated SIPER LoA2 flow or ACR mapping was not persisted');
+  if (configuredRealm.browserFlow === stepUpFlowAlias || configuredRealm.attributes?.['acr.loa.map'] !== '{"siper-phishing-resistant":2}') {
+    throw new Error('Isolated SIPER ACR mapping was not persisted without changing the realm flow');
   }
 
   const loginPassword = randomSecret();
@@ -912,6 +911,11 @@ try {
   const passkeyPassword = randomSecret();
   const passkeyUser = await createUser('synthetic-passkey-user', passkeyPassword);
   const passkeyContext = await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
+  const stepUpRealm = await admin(`/realms/${realm}`);
+  await admin(`/realms/${realm}`, {
+    method: 'PUT',
+    body: { ...stepUpRealm, browserFlow: stepUpFlowAlias },
+  }, [204]);
   const stepUpContext = await verifySiperStepUp(humanA, 'synthetic-passkey-user', passkeyContext.accessToken);
   await passkeyContext.context.close();
   record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: { idToken: passkeyContext.idToken, accessToken: passkeyContext.accessToken } })}`);
