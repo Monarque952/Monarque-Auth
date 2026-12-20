@@ -90,7 +90,7 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 | G2 | PASS — qualification technique limitée | Keycloak 26.8.3, OIDC/PKCE, pairwise, grants, passkey virtuelle, rotation, upgrade/rollback patch et restore prouvés dans les runs #50599822458/#50599822464. |
 | G3 | PASS — étude documentaire | Core/BFF connu sur SHAs `main` stables; migration Connect reportée après G6 et exige ADR/inventaire futur. |
 | G4 | BLOQUÉ | Hôte/domaine observés en hPanel/SSH; disque 89 %, DNS Auth absent, restauration fournisseur estimée 2 h 46; coût/juridiction et restauration Auth restent à prouver. |
-| G5 | NON ATTEINT / NO-GO | G2–G4 restent ouverts et le registre de risques n'a pas été accepté sur preuves suffisantes. |
+| G5 | NON ATTEINT / NO-GO | G4 reste bloqué et la matrice de risques n'est pas acceptée; voir [plan et décision G5](gates/G5_PLAN_DEVELOPPEMENT_ET_NO_GO.md). |
 
 Ces statuts décrivent l'état de la revue documentaire, pas une qualification d'exploitation. Aucun code applicatif n'est autorisé avant clôture des conditions G0–G4 et approbation G5.
 
