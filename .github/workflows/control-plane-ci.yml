@@ -70,24 +70,25 @@ jobs:
       - name: Configure disposable Keycloak realm and service client
         env:
           KEYCLOAK_IMAGE: quay.io/keycloak/keycloak@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
-          KEYCLOAK_BOOTSTRAP_CLIENT_SECRET: ci-bootstrap-client-secret
-          KEYCLOAK_TEST_CLIENT_SECRET: ci-control-plane-client-secret
         run: |
           set -euo pipefail
-          echo "::add-mask::${KEYCLOAK_BOOTSTRAP_CLIENT_SECRET}"
-          echo "::add-mask::${KEYCLOAK_TEST_CLIENT_SECRET}"
-          curl --fail --retry 60 --retry-delay 2 http://127.0.0.1:8080/realms/master >/dev/null
+          bootstrap_client_secret='ci-bootstrap-client-secret'
+          test_client_secret='ci-control-plane-client-secret'
+          echo "::add-mask::${bootstrap_client_secret}"
+          echo "::add-mask::${test_client_secret}"
+          curl --fail --retry 60 --retry-all-errors --retry-delay 2 --connect-timeout 5 \
+            http://127.0.0.1:8080/realms/master >/dev/null
           container_id="$(docker ps --filter "ancestor=${KEYCLOAK_IMAGE}" --format '{{.ID}}' | head -n 1)"
           test -n "${container_id}"
           docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh config credentials \
             --server http://127.0.0.1:8080 --realm master \
-            --client ci-bootstrap-admin --secret "${KEYCLOAK_BOOTSTRAP_CLIENT_SECRET}" >/dev/null
+            --client ci-bootstrap-admin --secret "${bootstrap_client_secret}" >/dev/null
           docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh create realms \
             -s realm=monarque-control-ci -s enabled=true >/dev/null
           docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh create clients \
             -r monarque-control-ci -s clientId=control-plane-admin \
             -s enabled=true -s serviceAccountsEnabled=true \
-            -s clientAuthenticatorType=client-secret -s secret="${KEYCLOAK_TEST_CLIENT_SECRET}" >/dev/null
+            -s clientAuthenticatorType=client-secret -s secret="${test_client_secret}" >/dev/null
           client_uuid="$(docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh get clients \
             -r monarque-control-ci -q clientId=control-plane-admin \
             --fields id --format csv --noquotes | tr -d '\r')"
@@ -111,7 +112,7 @@ jobs:
           {
             echo 'KEYCLOAK_TEST_ISSUER=http://127.0.0.1:8080/realms/monarque-control-ci'
             echo 'KEYCLOAK_TEST_CLIENT_ID=control-plane-admin'
-            echo "KEYCLOAK_TEST_CLIENT_SECRET=${KEYCLOAK_TEST_CLIENT_SECRET}"
+            echo "KEYCLOAK_TEST_CLIENT_SECRET=${test_client_secret}"
           } >> "${GITHUB_ENV}"
       - name: Exercise live Keycloak Admin REST adapter
         working-directory: apps/control-plane
