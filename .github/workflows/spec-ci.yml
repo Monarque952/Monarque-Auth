@@ -2,7 +2,7 @@ name: Specification CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, monarque/g1-siper-first]
     paths:
       - 'AGENTS.md'
       - 'docs/**'

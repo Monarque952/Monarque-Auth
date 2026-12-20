@@ -56,6 +56,11 @@
 
 Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétaire le 19/12/2026. Elles ne valent ni preuve de conformité, ni autorisation G5.
 
+## Qualification expérimentale G2
+- [Plan POC Keycloak SIPER-first](g2/PLAN_QUALIFICATION_KEYCLOAK.md) — matrice de preuves, limites et critères de sortie ; état initial PLANNED.
+- [Workflow Keycloak G2](../../.github/workflows/keycloak-g2-poc.yml) — POC éphémère hébergé sur GitHub Actions, sans connexion aux produits ni à l'infrastructure réelle.
+- [Harness expérimental](../../poc/g2-keycloak/) — scripts et dépendances isolés du produit ; ne constitue pas du code applicatif Auth.
+
 ## Matrice des décisions
 | Sujet | État au 31/10/2026 | Conséquence |
 |---|---|---|
@@ -68,13 +73,26 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 | Budget <100 USD/mois | LIMITE CONFIRMÉE | Devis/inventaire nécessaires |
 | Ancien objectif du 31 janvier 2027 | REMPLACÉ le 19/12/2026 | SIPER-first; aucune échéance garantie |
 | iOS vérifié | NON VÉRIFIÉ | Ne pas revendiquer essais sans preuve |
-| Gates | G1 APPROUVÉ; G2/G3/G4/G5/G6 À OBTENIR | Aucun code avant G5; pas de qualification fictive |
+| Gates au 20/12/2026 | G0/G1/G2/G3 PASS; G4 BLOQUÉ; G5 NO-GO; G6 À OBTENIR | Aucun code avant G5; voir les preuves et blocages ci-dessous |
 
 ## Suite des gates après approbation G1
 - G2 : éprouver OIDC humain, client_credentials backend, attribution/retrait des scopes SIPER, WebAuthn si retenue, pairwise, récupération et compatibilité Keycloak.
 - G3 : lecture seule de Monarque Connect; aucun changement de ce produit.
 - G4 : valider l'infrastructure, les coûts, la restauration, la confidentialité/juridiction, les runbooks et le risque OPS-102.
 - G5 : obtenir un feu vert explicite distinct avant tout code applicatif; l'approbation G1 ne suffit pas.
+
+## État de revue des gates (20/12/2026)
+
+| Gate | État courant | Preuve / limite |
+|---|---|---|
+| G0 | PASS — réconciliation documentaire | 09/16 et l'index normatif concordent sur G1 approuvé, G2 en qualification, G3 étude, G4 bloqué et G5 non atteint. |
+| G1 | APPROUVÉ | Décision propriétaire du 19/12/2026 et contrats candidats versionnés. |
+| G2 | PASS — qualification technique limitée | Keycloak 26.8.3, OIDC/PKCE, pairwise, grants, passkey virtuelle, rotation, upgrade/rollback patch et restore prouvés dans les runs #50599822458/#50599822464. |
+| G3 | PASS — étude documentaire | Core/BFF connu sur SHAs `main` stables; migration Connect reportée après G6 et exige ADR/inventaire futur. |
+| G4 | BLOQUÉ | Hôte/domaine observés en hPanel/SSH; disque 89 %, DNS Auth absent, restauration fournisseur estimée 2 h 46; coût/juridiction et restauration Auth restent à prouver. |
+| G5 | NON ATTEINT / NO-GO | G4 reste bloqué et la matrice de risques n'est pas acceptée; voir [plan et décision G5](gates/G5_PLAN_DEVELOPPEMENT_ET_NO_GO.md). |
+
+Ces statuts décrivent l'état de la revue documentaire, pas une qualification d'exploitation. Aucun code applicatif n'est autorisé avant clôture des conditions G0–G4 et approbation G5.
 
 ## Références externes
 - Keycloak, configuration production : https://www.keycloak.org/server/configuration-production

@@ -1,7 +1,7 @@
 # 09 — Portes de qualification de la V1 et preuves de sécurité
 
 **Version : 0.4 — 18 octobre 2026.**
-**Statut : critères adoptés par délégation ; aucun essai n'est encore réalisé.**
+**Statut : critères adoptés par délégation.** État de gate actualisé le 20/12/2026 dans le tableau ci-dessous; les essais cités n'établissent que leur périmètre précis.
 **Référence des décisions :** [08 — Décisions architecturales adoptées](08_DECISIONS_ARCHITECTURALES_ADOPTEES.md).
 
 ## 1. Statuts explicites
@@ -19,10 +19,10 @@
 |---|---|---|
 | **G0** | Décisions adoptées, périmètre V1, documents réconciliés. | Contradiction normative. |
 | **G1** | Baseline SIPER-first des chapitres 00–27, flux, menaces et contrats OpenAPI/SQL approuvés explicitement par le propriétaire le 19/12/2026. | **APPROUVÉ pour SIPER-first**. Les extensions restent proposées/reportées; aucun code applicatif avant feu vert G5. |
-| **G2** | POC de qualification de Keycloak choisi (version corrigée et maintenue), WebAuthn, sujets pairwise, mapping Monarque, logout, mises à niveau; fédération seulement si conservée dans la portée SIPER; limites de test consignées. | Ne pas supposer fonctionnalité/configuration vérifiée. |
-| **G3** | Référence Monarque Connect : inventaire des JWT/sessions/permissions et stratégie de transition documentaire ; aucune migration. | Ne pas modifier son backend. |
-| **G4** | Matrice des privilèges/API, juridiction/données, budget et hébergement réels, DNS/SMTP, modèle de menace, secrets, sauvegardes/restore, runbooks et cible SLO/RPO/RTO approuvés. **Mono-hôte KVM2 vs OPS-102 : écart à traiter explicitement, aucun SLA garanti.** | Qualification et conformité effectives non prouvées. |
-| **G5** | Feu vert explicite après G0–G4 ; plan de développement incrémental, traçabilité, CI et critères d'acceptation. | Aucun code applicatif avant G5. |
+| **G2** | POC de qualification de Keycloak choisi (version corrigée et maintenue), WebAuthn, sujets pairwise, mapping Monarque, logout, mises à niveau; fédération seulement si conservée dans la portée SIPER; limites de test consignées. | PASS pour le candidat 26.8.3 en CI isolée; OIDC/PKCE, pairwise, client_credentials, passkey virtuelle, grants, rotation, backup/restore et upgrade/rollback patch prouvés. Physical devices, durable mapping implémenté et exploitation réelle exclus. Voir `normatif-v1/g2/DECISION_G2_ET_RESTANTS.md`. |
+| **G3** | Référence Monarque Connect : inventaire des JWT/sessions/permissions et stratégie de transition documentaire ; aucune migration. | ÉTUDE G3 PASSÉE pour le code et le BFF connus sur `main`; transition vers Connect différée après G6 et aucune migration approuvée. L'inventaire complet des autres clients est exigé avant une migration. Voir `normatif-v1/gates/G3_REFERENCE_MONARQUE_CONNECT.md`. |
+| **G4** | Matrice des privilèges/API, juridiction/données, budget et hébergement réels, DNS/SMTP, modèle de menace, secrets, sauvegardes/restore, runbooks et cible SLO/RPO/RTO approuvés. **Mono-hôte KVM2 vs OPS-102 : écart à traiter explicitement, aucun SLA garanti.** | BLOQUÉ : hPanel/SSH montrent 89 % disque, DNS Auth absent, sauvegardes hebdo avec 2 h 46 estimées; coût/juridiction et restauration Auth non prouvés. Voir `normatif-v1/gates/G4_REGISTRE_PREUVES_ET_BLOCAGES.md`. |
+| **G5** | Feu vert explicite après G0–G4 ; plan de développement incrémental, traçabilité, CI et critères d'acceptation. | NO-GO recommandé : G4 et acceptation des risques restent ouverts; voir `normatif-v1/gates/G5_PLAN_DEVELOPPEMENT_ET_NO_GO.md`. Aucun code applicatif avant décision positive. |
 | **G6** | Qualification technique de la livraison Auth centrée SIPER sur environnement isolé et données synthétiques ; tests indépendants du déploiement réel SIPER. | Pas de disponibilité pour intégration réelle sans preuves G6. |
 | **G7** | **SIPER** devient le premier pilote applicatif réel après G6, selon les décisions 17–18 ; vérifier OIDC, mapping d'identité, isolement RH, révocation, sécurité et confidentialité. | Le pilote réel ne remplace pas G6 ni les contrôles de production. |
 
