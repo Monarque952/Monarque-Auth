@@ -97,6 +97,14 @@ function parseJwt(jwt) {
   };
 }
 
+function authenticationContext(claims) {
+  return {
+    authTime: typeof claims.auth_time === 'number' ? claims.auth_time : null,
+    acr: typeof claims.acr === 'string' ? claims.acr : null,
+    amr: Array.isArray(claims.amr) ? claims.amr : null,
+  };
+}
+
 async function verifyIdToken(idToken, expectedClient, expectedNonce, expectedIssuer = `${base}/realms/${realm}`) {
   const jwt = parseJwt(idToken);
   const keys = await (await request(`${base}/realms/${realm}/protocol/openid-connect/certs`)).json();
@@ -445,10 +453,19 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code_verifier: loginVerifier,
   }, client.clientId, client.secret);
   if (loginTokens.status !== 200) throw new Error('Passkey login authorization code exchange failed');
-  await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce, `${passkeyBase}/realms/${realm}`);
+  const idClaims = await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce, `${passkeyBase}/realms/${realm}`);
+  const accessClaims = parseJwt(loginTokens.body.access_token).claims;
   // Keep only the representation read so that the test is explicit about using
   // the Admin REST identity without logging account data.
   if (userRepresentation.id !== user.id) throw new Error('Synthetic passkey user lookup changed unexpectedly');
+  return {
+    idToken: {
+      ...authenticationContext(idClaims),
+    },
+    accessToken: {
+      ...authenticationContext(accessClaims),
+    },
+  };
 }
 
 const callbackServer = createServer((req, res) => {
@@ -553,11 +570,12 @@ try {
   }
 
   const first = await authorize(browser, humanA, 'synthetic-employee-granted', loginPassword);
+  const passwordAccessContext = authenticationContext(parseJwt(first.tokens.access_token).claims);
   const second = await authorize(browser, humanB, 'synthetic-employee-granted', loginPassword);
   const partner = await authorize(browser, partnerClient, 'synthetic-employee-granted', loginPassword);
   if (first.claims.sub !== second.claims.sub) fail('G2-KC-04', 'same sector did not yield a stable pairwise subject');
   if (first.claims.sub === partner.claims.sub) fail('G2-KC-04', 'different sectors yielded a correlatable subject');
-  record('G2-KC-02', 'Authorization Code + PKCE S256, state, nonce, issuer, audience and signature verified in Chromium');
+  record('G2-KC-02', `Authorization Code + PKCE S256, state, nonce, issuer, audience and signature verified; password access-token auth context: ${JSON.stringify(passwordAccessContext)}`);
   record('G2-KC-04', 'same SIPER sector shares sub; distinct partner sector receives a different sub');
 
   for (const [label, expectedClient, expectedNonce, expectedIssuer] of [
@@ -743,8 +761,8 @@ try {
 
   const passkeyPassword = randomSecret();
   const passkeyUser = await createUser('synthetic-passkey-user', passkeyPassword);
-  await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
-  record('G2-KC-10', 'virtual CTAP2 authenticator registered a passwordless WebAuthn credential and completed a fresh passkey login');
+  const passkeyContext = await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
+  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: passkeyContext })}`);
 
   const summary = {
     result: 'PASS',

@@ -25,7 +25,7 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 | G2-KC-07 | Rotation du secret client de service | Ancien secret refusé, nouveau accepté, secret incorrect refusé ; aucune valeur journalisée | PASS |
 | G2-KC-08 | Logout OIDC et refresh | Refresh token refusé après logout ; durée d'accès résiduelle du JWT notée | PASS |
 | G2-KC-09 | Rotation JWKS de clés de signature | Nouveau jeton signé par la nouvelle clé ; ancienne et nouvelle clés publiées ; signatures des deux jetons validées | PASS |
-| G2-KC-10 | Enrôlement et login passkey/WebAuthn avec authentificateur CTAP2 virtuel | Enrôlement puis nouvel login sans mot de passe dans Chromium ; plateformes physiques restent à qualifier | PASS (virtuel uniquement) |
+| G2-KC-10 | Enrôlement et login passkey/WebAuthn avec authentificateur CTAP2 virtuel | Enrôlement puis nouvel login sans mot de passe dans Chromium ; relève `auth_time`, `acr`, `amr` du token; plateformes physiques restent à qualifier | PASS (virtuel uniquement; step-up admin non qualifié) |
 | G2-KC-11 | Provisioning de compte et suspension/réactivation via Admin REST | Lookup, suspension, refus du login, réactivation ; `(issuer, subject)` observé. Le stockage durable de l'association dans le control plane n'existe pas encore et reste non testé avant G5. | PASS (limite documentée) |
 | G2-KC-12 | Backup et restauration isolée de PostgreSQL Keycloak, avec vérification du realm et des identités restaurés | Snapshot temporaire sans artifact permanent, restauration sur base jetable, version, realm, clients et credential passkey vérifiés après redémarrage | PASS |
 | G2-KC-13 | Fédération externe | Hors périmètre initial SIPER ; ne pas la configurer ni la déclarer qualifiée sans décision d'extension | DEFERRED |
@@ -47,6 +47,8 @@ Le run [Keycloak G2 POC #50597425693](https://github.com/jupi-z/Monarque-Auth/ac
 
 Le run [Keycloak G2 POC #50608525003](https://github.com/jupi-z/Monarque-Auth/actions/runs/50608525003) a aussi exécuté les assertions renforcées KC-05/KC-06 sur le commit `6fac8d2f6f8d5e09ab4c8964421338bf8c7cd9ab` : il valide la signature RS256 du token humain, `iss`, `typ=Bearer`, `azp`, `sub`, `aud=siper-api` et `siper:access` pour un compte avec grant ; il refuse audience et scope SIPER sans grant et après révocation. Le token service reçoit les mêmes contrôles cryptographiques et de claims avec `siper:service`, sans claims RH. La suite complète d'upgrade et de restauration G2 est restée verte.
 
+**Limite step-up administrateur :** le parcours passkey du POC démontre une authentification WebAuthn, mais ne qualifie pas encore le contrat `acr`/`amr`/`auth_time` consommable par les routes critiques du control plane. Le nouveau contrôle KC-10 relève uniquement les valeurs de claims synthétiques des tokens après passkey afin de fixer ce contrat; aucune route critique n'est activée avant cette preuve et sa politique explicite.
+
 La restauration KC-12 prouve l'état Keycloak sur la même version candidate. KC-15 vérifie séparément une mise à niveau de patch et le rollback par restauration du snapshot antérieur dans un runner jetable. Cela ne prouve pas la migration d'autres versions, une mise à niveau de version mineure/majeure, ni le RPO/RTO d'une infrastructure réelle.
 
 La CI de spécification du même HEAD est verte : [Specification CI #50599822464](https://github.com/jupi-z/Monarque-Auth/actions/runs/50599822464). Les scénarios de compatibilité matériel, de stockage durable `(issuer, subject)` dans le control plane, de fédération réelle, de HA, de VPS partagé et de charge demeurent hors de la preuve G2; leurs limites et leur gate cible sont consignées dans [la décision G2](DECISION_G2_ET_RESTANTS.md).
@@ -58,5 +60,9 @@ La CI de spécification du même HEAD est verte : [Specification CI #50599822464
 - [Keycloak 26.8.3 upgrading guide](https://www.keycloak.org/docs/26.8.3/upgrading/)
 - [Keycloak protocol mappers — pairwise subject](https://www.keycloak.org/admin-api/protocol-mappers)
 - [Keycloak Server Administration Guide — service accounts and passkeys](https://www.keycloak.org/docs/26.8.3/server_admin/)
+
+### Step-up administrateur — constat du run #50610866548
+
+Le contrôle G2 a comparé le token après mot de passe et après passkey sur le commit `787ddb1d26a270a20dd2da37f31fa5e90ca78fed`. Les deux parcours ont `acr=1` et aucun `amr`; `auth_time` est présent et change à chaque authentification. `auth_time` établit la fraîcheur, mais les claims actuels ne distinguent pas un facteur résistant au phishing. Les routes critiques restent donc non activées jusqu'à la configuration et la preuve d'un niveau d'assurance différenciant.
 
 Les documents d'éditeur décrivent les possibilités ; ils ne remplacent pas les preuves produites par ce POC.
