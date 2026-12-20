@@ -26,6 +26,8 @@ jobs:
       KC_BASE_URL: http://127.0.0.1:8080
       KC_IMAGE: quay.io/keycloak/keycloak@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
       KC_IMAGE_TAG: 26.8.3
+      KC_UPGRADE_FROM_IMAGE: quay.io/keycloak/keycloak@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+      KC_UPGRADE_FROM_TAG: 26.8.2
       POSTGRES_IMAGE: postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     steps:
       - name: Check out source
@@ -72,7 +74,7 @@ jobs:
           docker logs auth-g2-postgres
           exit 1
 
-      - name: Start pinned Keycloak 26.8.3
+      - name: Start pinned Keycloak 26.8.2-3 upgrade baseline
         shell: bash
         run: |
           set -euo pipefail
@@ -83,7 +85,7 @@ jobs:
             --env KC_DB_URL=jdbc:postgresql://127.0.0.1:5432/keycloak \
             --env KC_DB_USERNAME=keycloak \
             --env KC_DB_PASSWORD="$POC_POSTGRES_PASSWORD" \
-            "$KC_IMAGE" start-dev --http-host=127.0.0.1
+            "$KC_UPGRADE_FROM_IMAGE" start-dev --http-host=127.0.0.1
           ready=false
           for attempt in $(seq 1 90); do
             if curl --fail --silent "$KC_BASE_URL/realms/master/.well-known/openid-configuration" >/dev/null; then
@@ -98,7 +100,7 @@ jobs:
           fi
           actual_image_id="$(docker inspect --format '{{.Image}}' auth-g2-keycloak)"
           echo "Keycloak container image ID: $actual_image_id" >> "$GITHUB_STEP_SUMMARY"
-          echo "Pinned Keycloak image: $KC_IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pinned Keycloak upgrade baseline: $KC_UPGRADE_FROM_IMAGE" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install locked POC dependencies
         working-directory: poc/g2-keycloak
@@ -111,6 +113,58 @@ jobs:
       - name: Verify OIDC, PKCE, pairwise subjects and SIPER service contract
         working-directory: poc/g2-keycloak
         run: npm run verify
+
+      - name: Verify upgrade to Keycloak 26.8.3 and rollback by restoring the pre-upgrade database
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec auth-g2-postgres pg_dump --format=custom --no-owner --no-privileges --username=keycloak --dbname=keycloak --file=/tmp/keycloak-g2-pre-upgrade.dump
+          docker stop auth-g2-keycloak >/dev/null
+          docker rm auth-g2-keycloak >/dev/null
+          docker run --detach --name auth-g2-keycloak --network host \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_ID="$KC_ADMIN_CLIENT_ID" \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_SECRET="$KC_ADMIN_CLIENT_SECRET" \
+            --env KC_DB=postgres \
+            --env KC_DB_URL=jdbc:postgresql://127.0.0.1:5432/keycloak \
+            --env KC_DB_USERNAME=keycloak \
+            --env KC_DB_PASSWORD="$POC_POSTGRES_PASSWORD" \
+            "$KC_IMAGE" start-dev --http-host=127.0.0.1
+          upgraded=false
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent "$KC_BASE_URL/realms/monarque-siper-g2/.well-known/openid-configuration" >/dev/null; then
+              upgraded=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$upgraded" != true ]; then docker logs auth-g2-keycloak; exit 1; fi
+          cd poc/g2-keycloak
+          KC_IMAGE_TAG="$KC_IMAGE_TAG" npm run verify:restore
+          cd ../..
+          docker stop auth-g2-keycloak >/dev/null
+          docker rm auth-g2-keycloak >/dev/null
+          docker exec auth-g2-postgres dropdb --force --username=keycloak keycloak
+          docker exec auth-g2-postgres createdb --username=keycloak keycloak
+          docker exec auth-g2-postgres pg_restore --no-owner --no-privileges --username=keycloak --dbname=keycloak /tmp/keycloak-g2-pre-upgrade.dump
+          docker run --detach --name auth-g2-keycloak --network host \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_ID="$KC_ADMIN_CLIENT_ID" \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_SECRET="$KC_ADMIN_CLIENT_SECRET" \
+            --env KC_DB=postgres \
+            --env KC_DB_URL=jdbc:postgresql://127.0.0.1:5432/keycloak \
+            --env KC_DB_USERNAME=keycloak \
+            --env KC_DB_PASSWORD="$POC_POSTGRES_PASSWORD" \
+            "$KC_UPGRADE_FROM_IMAGE" start-dev --http-host=127.0.0.1
+          restored=false
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent "$KC_BASE_URL/realms/monarque-siper-g2/.well-known/openid-configuration" >/dev/null; then
+              restored=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$restored" != true ]; then docker logs auth-g2-keycloak; exit 1; fi
+          cd poc/g2-keycloak
+          KC_IMAGE_TAG="$KC_UPGRADE_FROM_TAG" npm run verify:restore
 
       - name: Restore Keycloak from disposable PostgreSQL backup
         shell: bash

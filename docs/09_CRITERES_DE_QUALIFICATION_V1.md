@@ -1,7 +1,7 @@
 # 09 — Portes de qualification de la V1 et preuves de sécurité
 
 **Version : 0.4 — 18 octobre 2026.**
-**Statut : critères adoptés par délégation ; aucun essai n'est encore réalisé.**
+**Statut : critères adoptés par délégation.** État de gate actualisé le 20/12/2026 dans le tableau ci-dessous; les essais cités n'établissent que leur périmètre précis.
 **Référence des décisions :** [08 — Décisions architecturales adoptées](08_DECISIONS_ARCHITECTURALES_ADOPTEES.md).
 
 ## 1. Statuts explicites
@@ -19,10 +19,10 @@
 |---|---|---|
 | **G0** | Décisions adoptées, périmètre V1, documents réconciliés. | Contradiction normative. |
 | **G1** | Baseline SIPER-first des chapitres 00–27, flux, menaces et contrats OpenAPI/SQL approuvés explicitement par le propriétaire le 19/12/2026. | **APPROUVÉ pour SIPER-first**. Les extensions restent proposées/reportées; aucun code applicatif avant feu vert G5. |
-| **G2** | POC de qualification de Keycloak choisi (version corrigée et maintenue), WebAuthn, sujets pairwise, mapping Monarque, logout, mises à niveau; fédération seulement si conservée dans la portée SIPER; limites de test consignées. | Ne pas supposer fonctionnalité/configuration vérifiée. |
-| **G3** | Référence Monarque Connect : inventaire des JWT/sessions/permissions et stratégie de transition documentaire ; aucune migration. | Ne pas modifier son backend. |
-| **G4** | Matrice des privilèges/API, juridiction/données, budget et hébergement réels, DNS/SMTP, modèle de menace, secrets, sauvegardes/restore, runbooks et cible SLO/RPO/RTO approuvés. **Mono-hôte KVM2 vs OPS-102 : écart à traiter explicitement, aucun SLA garanti.** | Qualification et conformité effectives non prouvées. |
-| **G5** | Feu vert explicite après G0–G4 ; plan de développement incrémental, traçabilité, CI et critères d'acceptation. | Aucun code applicatif avant G5. |
+| **G2** | POC de qualification de Keycloak choisi (version corrigée et maintenue), WebAuthn, sujets pairwise, mapping Monarque, logout, mises à niveau; fédération seulement si conservée dans la portée SIPER; limites de test consignées. | EN COURS : OIDC/PKCE, pairwise, client_credentials, passkey virtuelle, grants, rotation et restauration même-version passent en CI; upgrade/rollback après migration non testé. Voir `normatif-v1/g2/DECISION_G2_ET_RESTANTS.md`. |
+| **G3** | Référence Monarque Connect : inventaire des JWT/sessions/permissions et stratégie de transition documentaire ; aucune migration. | PARTIEL : lecture `main` SHA `144bf938e9cf49c0c50e6be10d015f5b47dd3e90`; inventaire consommateurs/version déployée absent. Voir `normatif-v1/gates/G3_REFERENCE_MONARQUE_CONNECT.md`. |
+| **G4** | Matrice des privilèges/API, juridiction/données, budget et hébergement réels, DNS/SMTP, modèle de menace, secrets, sauvegardes/restore, runbooks et cible SLO/RPO/RTO approuvés. **Mono-hôte KVM2 vs OPS-102 : écart à traiter explicitement, aucun SLA garanti.** | BLOQUÉ : SSH timeout; hPanel, DNS/SMTP, région/coûts, backup représentatif et juridiction non vérifiés. Voir `normatif-v1/gates/G4_REGISTRE_PREUVES_ET_BLOCAGES.md`. |
+| **G5** | Feu vert explicite après G0–G4 ; plan de développement incrémental, traçabilité, CI et critères d'acceptation. | NON ATTEINT : aucun code applicatif avant clôture des gates et décision G5. |
 | **G6** | Qualification technique de la livraison Auth centrée SIPER sur environnement isolé et données synthétiques ; tests indépendants du déploiement réel SIPER. | Pas de disponibilité pour intégration réelle sans preuves G6. |
 | **G7** | **SIPER** devient le premier pilote applicatif réel après G6, selon les décisions 17–18 ; vérifier OIDC, mapping d'identité, isolement RH, révocation, sécurité et confidentialité. | Le pilote réel ne remplace pas G6 ni les contrôles de production. |
 

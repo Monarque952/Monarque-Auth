@@ -81,6 +81,19 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 - G4 : valider l'infrastructure, les coûts, la restauration, la confidentialité/juridiction, les runbooks et le risque OPS-102.
 - G5 : obtenir un feu vert explicite distinct avant tout code applicatif; l'approbation G1 ne suffit pas.
 
+## État de revue des gates (20/12/2026)
+
+| Gate | État courant | Preuve / limite |
+|---|---|---|
+| G0 | À clôturer par revue de cohérence finale | G1 SIPER-first est approuvée; les documents de référence contiennent encore des statuts historiques à réconcilier. |
+| G1 | APPROUVÉ | Décision propriétaire du 19/12/2026 et contrats candidats versionnés. |
+| G2 | EN COURS, non qualifié | Scénarios OIDC, passkey virtuelle, grants, rotation et restauration même version réussis en CI; upgrade/rollback après migration reste non testé. |
+| G3 | PARTIEL, à confirmer contre une référence stable | Analyse existante complétée par une lecture seule d'un checkout Monarque Connect sur branche de travail; checkout non propre et non `main`. |
+| G4 | BLOQUÉ | SSH vers l'hôte déclaré expiré; hPanel/DNS/SMTP, sauvegardes, juridiction, coûts et runbooks non observés. |
+| G5 | NON ATTEINT / NO-GO | G2–G4 restent ouverts et le registre de risques n'a pas été accepté sur preuves suffisantes. |
+
+Ces statuts décrivent l'état de la revue documentaire, pas une qualification d'exploitation. Aucun code applicatif n'est autorisé avant clôture des conditions G0–G4 et approbation G5.
+
 ## Références externes
 - Keycloak, configuration production : https://www.keycloak.org/server/configuration-production
 - Keycloak, mode production : https://www.keycloak.org/server/configuration

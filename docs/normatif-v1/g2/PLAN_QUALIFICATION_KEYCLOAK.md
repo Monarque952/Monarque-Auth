@@ -1,6 +1,6 @@
 # G2 — Plan de qualification expérimentale Keycloak SIPER-first
 
-**Statut :** le G1 SIPER-first est approuvé. Les scénarios G2-KC-01 à 12 ont passé dans GitHub Actions sur le commit `61fc9a988ab46de965c67f6dbc52a1ff5d7ad36c` avec Keycloak 26.8.3. G2 reste ouvert jusqu'à revue des limites et décision explicite sur l'upgrade/rollback, la correspondance durable du control plane et la portée des tests physiques.
+**Statut :** le G1 SIPER-first est approuvé. Les scénarios G2-KC-01 à 12 ont passé dans GitHub Actions sur le commit `61fc9a988ab46de965c67f6dbc52a1ff5d7ad36c` avec Keycloak 26.8.3. L'essai KC-15 ajoutant upgrade et rollback par restauration d'une base pré-migration est en cours d'exécution CI sur cette PR. G2 reste ouvert jusqu'à sa preuve réussie et la revue explicite des limites.
 
 **Version de départ :** Keycloak 26.8.3, release stable publiée le 15 décembre 2026 et observée sur la page officielle des téléchargements le 19 décembre 2026. Le pipeline enregistre le digest OCI résolu, la version retournée par le serveur et les sommes des artefacts. La présence d'une version corrigée plus récente au lancement impose la mise à jour du candidat et la répétition du protocole avant de figer la décision G2.
 
@@ -30,6 +30,7 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 | G2-KC-12 | Backup et restauration isolée de PostgreSQL Keycloak, avec vérification du realm et des identités restaurés | Snapshot temporaire sans artifact permanent, restauration sur base jetable, version, realm, clients et credential passkey vérifiés après redémarrage | PASS |
 | G2-KC-13 | Fédération externe | Hors périmètre initial SIPER ; ne pas la configurer ni la déclarer qualifiée sans décision d'extension | DEFERRED |
 | G2-KC-14 | Déploiement réel, HA, comportement sur VPS partagé, charge et compatibilité appareils physiques | Hors environnement du POC ; réservés à G4/G6 avec autorisations et données réelles de l'infrastructure | NOT_TESTED |
+| G2-KC-15 | Upgrade de Keycloak 26.8.2-3 vers 26.8.3 puis rollback en restaurant la sauvegarde complète prise avant migration; ne jamais redémarrer l'ancienne version sur le schéma migré | CI isolée : realm, clients, utilisateur et passkey présents après upgrade; ancienne version relancée uniquement sur la base pré-upgrade restaurée | IN_PROGRESS |
 
 ## Règles de test
 
@@ -44,7 +45,7 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 
 Le run [Keycloak G2 POC #50597425693](https://github.com/jupi-z/Monarque-Auth/actions/runs/50597425693) a passé les tests G2-KC-01 à 12 sur le commit `61fc9a988ab46de965c67f6dbc52a1ff5d7ad36c`. Les preuves sont synthétiques et hébergées dans GitHub Actions ; elles ne qualifient ni les appareils physiques, ni le stockage de correspondance du control plane, ni la mise à niveau/rollback, ni l'infrastructure de production.
 
-La restauration prouvée ici rétablit l'état Keycloak sur la même version candidate. Une mise à niveau réelle et son rollback après migration de schéma exigent leur propre protocole de compatibilité et une restauration de snapshot ; ils restent à décider dans G4/G6 avant usage réel.
+La restauration KC-12 prouve l'état Keycloak sur la même version candidate. KC-15 vérifie séparément une mise à niveau de patch et le rollback par restauration du snapshot antérieur dans un runner jetable. Cela ne prouve pas la migration d'autres versions, une mise à niveau de version mineure/majeure, ni le RPO/RTO d'une infrastructure réelle.
 
 ## Sources de version
 

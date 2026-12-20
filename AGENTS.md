@@ -13,7 +13,7 @@
 - Ce dépôt est en **phase de spécification**. Aucun code applicatif, infrastructure exécutable, dépendance ni configuration de production ne DOIT être ajouté avant **un feu vert explicite du propriétaire** après validation du cahier d'architecture.
 - Lire d'abord `README.md`, puis **`docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md`, `docs/09_CRITERES_DE_QUALIFICATION_V1.md` et l'amendement `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`**, puis `docs/01_CADRAGE_NORMATIF.md`, `docs/02_STRUCTURE_CAHIER_ARCHITECTURE.md`, `docs/03_RISQUES_ET_GATES.md` et les autres documents pertinents.
 - Ne pas transformer un statut `[PROPOSÉ]` ou `[OUVERT]` en `[VALIDÉ]` sans confirmation explicite. Ne pas présenter des exigences prévues comme des fonctionnalités livrées.
-- Les documents de cadrage sont **une base préliminaire**, pas encore les 28 chapitres définitifs ni une preuve de conformité technique ou juridique.
+- La baseline SIPER-first des 28 chapitres et contrats candidats a été approuvée en G1 le 19/12/2026. Les extensions hors périmètre restent proposées/reportées; cette approbation n'est ni une preuve d'implémentation, ni une qualification technique ou juridique, ni un feu vert G5.
 
 ## Priorités normatives Full API et G5
 
@@ -25,6 +25,7 @@
 - **31 janvier 2027** était une cible non garantie ; le recentrage SIPER-first du 19/12/2026 la remplace comme urgence. Ne pas déclarer une plateforme supportée sans essais représentatifs du parcours livré.
 - **AUCUN CODE APPLICATIF AVANT G5**, ni dans Auth ni dans MIC. POC technique G2 documentaire/expérimental autorisé selon procédure des gates, avec comptes fictifs.
 - La carte blanche du 19/12/2026 autorise le travail de cadrage SIPER-first et l'application de la licence du dépôt SIPER à Monarque Auth ; elle ne ferme pas G0–G4 et ne remplace pas le feu vert G5 requis avant le code applicatif.
+- Pour atteindre G5, clore les critères G0–G4 sur preuves, expliciter tout point reporté compatible SIPER, faire accepter la matrice de risques et consigner le Go/No-Go. En l'absence d'un prérequis, consigner le blocage et ne pas démarrer de code applicatif.
 
 ## Frontières non négociables
 
@@ -51,6 +52,7 @@
 
 - Dès qu'une branche de travail est fusionnée et n'est plus nécessaire, supprimer la branche distante et sa copie locale. La suppression fait partie de la clôture obligatoire de la fusion et ne doit pas être oubliée.
 - Ne jamais supprimer une branche qui n'est pas fusionnée ou qui porte encore du travail nécessaire ; vérifier l'état de fusion avant toute suppression.
+- Après chaque fusion : vérifier le SHA fusionné, la CI post-merge et le résultat sur `main`, puis supprimer la branche distante et locale si elle n'a plus de travail utile. Ne pas supprimer une branche non fusionnée ou historique explicitement conservée.
 
 ## Contrôle de sortie
 
