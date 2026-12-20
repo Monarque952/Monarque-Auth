@@ -17,6 +17,22 @@ test('production startup fails when the database is not configured', () => {
   );
 });
 
+test('production startup requires a secure issuer and a control-plane audience', () => {
+  assert.throws(
+    () => validateEnvironment({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://user:pw@db.invalid/auth' }),
+    /KEYCLOAK_ISSUER is required in production/,
+  );
+  assert.throws(
+    () => validateEnvironment({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://user:pw@db.invalid/auth',
+      KEYCLOAK_ISSUER: 'http://identity.invalid/realms/auth',
+      AUTH_CONTROL_AUDIENCE: 'auth-control-plane',
+    }),
+    /KEYCLOAK_ISSUER must use HTTPS in production/,
+  );
+});
+
 test('invalid ports are rejected during configuration validation', () => {
   assert.throws(
     () => validateEnvironment({ PORT: '70000' }),

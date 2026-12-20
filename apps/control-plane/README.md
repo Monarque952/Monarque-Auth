@@ -28,3 +28,13 @@ npm test
 
 The health endpoints follow the G1 contract at
 `/control/api/v1/health/live` and `/control/api/v1/health/ready`.
+
+## Access-token protection
+
+`AccessTokenVerifier` accepts only RS256 access tokens from the configured
+Keycloak issuer and control-plane audience. It checks expiration, not-before,
+maximum token age, token type, subject and scopes. `AccessTokenGuard` also
+requires an active `(issuer, subject)` link to an active Monarque identity;
+`ScopeGuard` enforces route scopes. Protected controllers must attach both
+guards and declare their G1 scope explicitly. Production configuration requires
+an HTTPS issuer, `AUTH_CONTROL_AUDIENCE` and `DATABASE_URL`.

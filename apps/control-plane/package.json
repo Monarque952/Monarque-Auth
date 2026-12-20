@@ -11,7 +11,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
-    "test": "npm run build && node --test dist/config/environment.test.js dist/health/health.controller.test.js",
+    "test": "npm run build && node --test dist/auth/access-token-verifier.test.js dist/config/environment.test.js dist/health/health.controller.test.js",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -19,6 +19,7 @@
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.7.3",
     "@nestjs/platform-fastify": "12.7.3",
+    "jose": "6.3.1",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
@@ -29,5 +30,8 @@
     "@types/node": "24.19.5",
     "@types/pg": "8.23.1",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "minimatch": "11.0.19"
   }
 }
