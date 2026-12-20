@@ -82,9 +82,12 @@ operations and requires ACR `siper-phishing-resistant` with `auth_time` no more
 than five minutes old (five-second future clock tolerance). Protected
 controllers must attach the relevant guards and declare their G1 policy
 explicitly. Application registration, approval and suspension use this guard.
-The G2 Keycloak callback for this ACR remains unqualified, so those routes fail
-closed until the issuer provides the required claims. Production configuration
-requires an HTTPS issuer, `AUTH_CONTROL_AUDIENCE` and `DATABASE_URL`.
+The isolated G2 Keycloak POC now proves this callback on a virtual CTAP2
+authenticator, but that is not yet an end-to-end qualification of this control
+plane against a live issuer. Critical routes therefore remain unqualified in
+this release and fail closed unless the configured token carries the required
+claims. Production configuration requires an HTTPS issuer,
+`AUTH_CONTROL_AUDIENCE` and `DATABASE_URL`.
 
 `KeycloakAdminClient` uses a separate `client_credentials` service client for
 user creation, email-verification actions, enable/disable and session
