@@ -609,8 +609,13 @@ async function authenticatePasswordOnPage(client, username, password, page) {
     code_verifier: verifier,
   }, client.clientId, client.secret, passkeyBaseUrl.origin);
   if (tokens.status !== 200) throw new Error(`LoA1 password code exchange returned ${tokens.status}`);
-  await verifyIdToken(tokens.body.id_token, client.clientId, nonce);
-  const claims = await verifyAccessToken(tokens.body.access_token, client.clientId, 'siper:access');
+  await verifyIdToken(tokens.body.id_token, client.clientId, nonce, `${passkeyBaseUrl.origin}/realms/${realm}`);
+  const claims = await verifyAccessToken(
+    tokens.body.access_token,
+    client.clientId,
+    'siper:access',
+    `${passkeyBaseUrl.origin}/realms/${realm}`,
+  );
   if (claims.acr !== '1' || typeof claims.auth_time !== 'number' || Math.floor(Date.now() / 1000) - claims.auth_time > 300) {
     throw new Error('SIPER LoA1 password token did not establish a fresh lower assurance context');
   }
