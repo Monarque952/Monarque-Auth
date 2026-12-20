@@ -490,11 +490,15 @@ async function verifySiperStepUp(client, username, previousContext) {
   })) url.searchParams.set(key, value);
   const callback = waitForCallback(20000);
   await previousContext.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
-  if (await previousContext.page.locator('#username').count()) {
-    await previousContext.page.locator('#username').fill(username);
-    const passkeyButton = previousContext.page.getByText(/sign in with passkey/i).first();
-    if (!(await passkeyButton.count())) throw new Error('Step-up request did not offer the registered passkey');
+  const usernameField = previousContext.page.locator('#username');
+  if (await usernameField.count()) {
+    await usernameField.fill(username);
+  }
+  const passkeyButton = previousContext.page.getByText(/sign in with passkey/i).first();
+  if (await passkeyButton.count()) {
     await passkeyButton.click();
+  } else if (await usernameField.count()) {
+    throw new Error('Step-up request did not offer the registered passkey');
   }
   let params;
   try { params = await callback; } catch {
@@ -907,7 +911,10 @@ try {
       attributes: { ...stepUpRealm.attributes, 'acr.loa.map': '{"siper-phishing-resistant":2}' },
     },
   }, [204]);
-  const stepUpContext = await verifySiperStepUp(humanA, 'synthetic-passkey-user', passkeyContext.accessToken);
+  const stepUpContext = await verifySiperStepUp(humanA, 'synthetic-passkey-user', {
+    ...passkeyContext.accessToken,
+    page: passkeyContext.page,
+  });
   await passkeyContext.context.close();
   record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: { idToken: passkeyContext.idToken, accessToken: passkeyContext.accessToken } })}`);
   record('G2-KC-10-STEP-UP', `SIPER step-up required the mapped phishing-resistant ACR and fresh auth_time: ${JSON.stringify(stepUpContext)}`);
