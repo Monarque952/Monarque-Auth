@@ -503,6 +503,9 @@ async function verifySiperStepUp(client, username, previousContext) {
   })) url.searchParams.set(key, value);
   const callback = waitForCallback(20000);
   await previousContext.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+  previousContext.page.on('console', (message) => {
+    if (message.type() === 'error') console.error(`Step-up browser console error: ${message.text().slice(0, 240)}`);
+  });
   const usernameField = previousContext.page.locator('#username');
   if (await usernameField.count()) {
     await usernameField.fill(username);
@@ -517,7 +520,12 @@ async function verifySiperStepUp(client, username, previousContext) {
   try { params = await callback; } catch {
     callbackWaiter = undefined;
     const body = (await previousContext.page.locator('body').innerText()).slice(0, 500);
-    throw new Error(`SIPER step-up did not finish: ${body}`);
+    let eventError = 'unavailable';
+    try {
+      const events = await admin(`/realms/${realm}/events?type=LOGIN_ERROR&max=5`);
+      eventError = events.find((event) => event.clientId === client.clientId)?.error ?? 'no-login-error-event';
+    } catch {}
+    throw new Error(`SIPER step-up did not finish (event=${eventError}, path=${new URL(previousContext.page.url()).pathname}): ${body}`);
   }
   callbackWaiter = undefined;
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
