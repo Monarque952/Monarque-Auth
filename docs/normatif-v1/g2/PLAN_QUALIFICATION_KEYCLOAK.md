@@ -1,6 +1,6 @@
 # G2 — Plan de qualification expérimentale Keycloak SIPER-first
 
-**Statut :** plan de POC G2 ; aucune des preuves décrites ici n'est présumée exécutée. Le G1 SIPER-first est approuvé. G2 reste ouvert jusqu'à revue des résultats et limites ci-dessous.
+**Statut :** le G1 SIPER-first est approuvé. Les scénarios G2-KC-01 à 11 ont passé dans GitHub Actions sur le commit `aad092dfb2d0cc0138c3a9db64aa4fe5a2a2c982` avec Keycloak 26.8.3 ; G2 reste ouvert jusqu'à qualification ou report explicite des preuves restantes, notamment sauvegarde/restauration.
 
 **Version de départ :** Keycloak 26.8.3, release stable publiée le 15 décembre 2026 et observée sur la page officielle des téléchargements le 19 décembre 2026. Le pipeline enregistre le digest OCI résolu, la version retournée par le serveur et les sommes des artefacts. La présence d'une version corrigée plus récente au lancement impose la mise à jour du candidat et la répétition du protocole avant de figer la décision G2.
 
@@ -16,18 +16,18 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 
 | ID | Scénario | Preuve attendue | État initial |
 |---|---|---|---|
-| G2-KC-01 | Démarrage de 26.8.3 sur PostgreSQL vide, version serveur, readiness, découverte OIDC, exactitude de `issuer` et JWKS | Run CI, digest image, version/discovery expurgées | PLANNED |
-| G2-KC-02 | Login humain Authorization Code + PKCE S256 sur client BFF synthétique | Parcours navigateur sans ROPC ; vérification `state`, `nonce`, code exchange, issuer, audience et signature | PLANNED |
-| G2-KC-03 | Refus de redirect URI non enregistrée, PKCE absent/mauvais, state/nonce incohérents, mauvais issuer ou audience | Assertions négatives explicites | PLANNED |
-| G2-KC-04 | Sujets pairwise pour deux clients SIPER liés par le même secteur et un secteur séparé | Même `(iss, sub)` pour les clients du secteur commun ; `sub` différent entre secteurs ; changement du secteur traité comme nouvelle liaison | PLANNED |
-| G2-KC-05 | Client confidentiel service `client_credentials` | Audience `siper-api`, scope `siper:service`, service subject distinct, absence de sujet humain et de claims RH | PLANNED |
-| G2-KC-06 | Grant humain SIPER ajouté puis retiré | Token sans `siper:access` sans grant ; scope disponible après attribution par API supportée ; retrait et borne de validité du jeton ancien mesurés | PLANNED |
-| G2-KC-07 | Rotation/révocation du secret client de service | Ancien secret refusé, nouveau accepté ; aucun secret journalisé | PLANNED |
-| G2-KC-08 | Logout OIDC et refresh | Session navigateur/IdP terminée conformément au flux testé ; refresh token refusé après logout ; portée exacte des access tokens déjà émis mesurée | PLANNED |
-| G2-KC-09 | Rotation JWKS de clés de signature | Nouvelle clé publiée, chevauchement observable, validation des jetons émis avant/après rotation | PLANNED |
-| G2-KC-10 | Enrôlement et login passkey/WebAuthn avec authentificateur virtuel | Parcours browser automatisé ou résultat explicite `NOT_TESTED`; la qualification matérielle reste distincte | PLANNED |
-| G2-KC-11 | Provisioning et liaison d'identité via Admin REST | Création/recherche/suspension/réactivation via endpoints supportés, mapping propriétaire `(iss, sub)`, sans SQL Keycloak | PLANNED |
-| G2-KC-12 | Backup, mise à niveau et rollback par restauration | Snapshot PostgreSQL + realm/config ; upgrade source/candidate ; rollback uniquement après restauration du snapshot compatible ; login et mapping vérifiés après restauration | PLANNED |
+| G2-KC-01 | Démarrage de 26.8.3 sur PostgreSQL vide, version serveur, readiness, découverte OIDC et JWKS | Version vérifiée via Admin REST ; digest image et découverte OIDC dans le run CI | PASS |
+| G2-KC-02 | Login humain Authorization Code + PKCE S256 sur client BFF synthétique | Parcours Chromium sans ROPC ; vérification `state`, `nonce`, code exchange, issuer, audience et signature | PASS |
+| G2-KC-03 | Refus de redirect URI non enregistrée, PKCE absent/plain, et rejet par le validateur de token de mauvaises valeurs issuer/audience/nonce | Assertions négatives, avec login browser terminé pour PKCE | PASS |
+| G2-KC-04 | Sujets pairwise pour deux clients SIPER liés par le même secteur et un secteur séparé | Même sujet pour les clients de même secteur ; sujet différent pour le client partenaire | PASS |
+| G2-KC-05 | Client confidentiel service `client_credentials` | Audience `siper-api`, scope `siper:service`, aucun sujet humain ni claims RH | PASS |
+| G2-KC-06 | Grant humain SIPER ajouté puis retiré | Claims/scope changent après attribution/retrait par Admin REST ; durée du jeton déjà émis mesurée | PASS |
+| G2-KC-07 | Rotation du secret client de service | Ancien secret refusé, nouveau accepté, secret incorrect refusé ; aucune valeur journalisée | PASS |
+| G2-KC-08 | Logout OIDC et refresh | Refresh token refusé après logout ; durée d'accès résiduelle du JWT notée | PASS |
+| G2-KC-09 | Rotation JWKS de clés de signature | Nouveau jeton signé par la nouvelle clé ; ancienne et nouvelle clés publiées ; signatures des deux jetons validées | PASS |
+| G2-KC-10 | Enrôlement et login passkey/WebAuthn avec authentificateur CTAP2 virtuel | Enrôlement puis nouvel login sans mot de passe dans Chromium ; plateformes physiques restent à qualifier | PASS (virtuel uniquement) |
+| G2-KC-11 | Provisioning de compte et suspension/réactivation via Admin REST | Lookup, suspension, refus du login, réactivation ; `(issuer, subject)` observé. Le stockage durable de l'association dans le control plane n'existe pas encore et reste non testé avant G5. | PASS (limite documentée) |
+| G2-KC-12 | Backup et restauration isolée de PostgreSQL Keycloak, avec vérification du realm et des identités restaurés | Snapshot sans artifact permanent, restauration sur base jetable et login après restauration | PLANNED |
 | G2-KC-13 | Fédération externe | Hors périmètre initial SIPER ; ne pas la configurer ni la déclarer qualifiée sans décision d'extension | DEFERRED |
 | G2-KC-14 | Déploiement réel, HA, comportement sur VPS partagé, charge et compatibilité appareils physiques | Hors environnement du POC ; réservés à G4/G6 avec autorisations et données réelles de l'infrastructure | NOT_TESTED |
 
@@ -39,6 +39,10 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 - Les assertions inspectent seulement les claims nécessaires. Les valeurs des tokens, secrets, codes d'autorisation, cookies, clés privées et mots de passe ne sont jamais écrits dans les artifacts.
 - Les mesures de révocation indiquent séparément session IdP, refresh token, access token hors ligne et décisions d'autorisation SIPER. La révocation d'une session ne peut être présentée comme une invalidation instantanée de JWT déjà émis.
 - Le test d'upgrade doit utiliser une sauvegarde complète, vérifier la procédure de restauration et ne jamais tenter de démarrer l'ancienne version sur un schéma déjà migré. L'upgrader documenté peut être irréversible sans restauration de la base.
+
+## Résultats exécutés
+
+Le run [Keycloak G2 POC #50503301394](https://github.com/jupi-z/Monarque-Auth/actions/runs/50503301394) a passé les tests G2-KC-01 à 11 sur le commit `aad092dfb2d0cc0138c3a9db64aa4fe5a2a2c982`. La [Specification CI #50503301329](https://github.com/jupi-z/Monarque-Auth/actions/runs/50503301329) a également passé sur ce commit. Les preuves sont synthétiques et hébergées dans GitHub Actions ; elles ne qualifient ni les appareils physiques, ni le stockage de correspondance du control plane, ni la restauration, ni l'infrastructure de production.
 
 ## Sources de version
 

@@ -453,10 +453,15 @@ try {
   if (!discoveryResponse.ok) throw new Error('Keycloak discovery endpoint is not ready');
   const discovery = await discoveryResponse.json();
   if (discovery.issuer !== `${base}/realms/master`) throw new Error('Master realm issuer does not match expected origin');
-  record('G2-KC-01', `issuer and discovery verified; server ${process.env.KC_IMAGE_TAG ?? 'candidate image'}`);
 
   browser = await chromium.launch({ headless: true });
   adminBearer = await adminToken();
+  const serverInfo = await admin('/serverinfo');
+  const serverVersion = serverInfo.systemInfo?.version;
+  if (!serverVersion || serverVersion !== (process.env.KC_IMAGE_TAG ?? serverVersion)) {
+    fail('G2-KC-01', `Admin REST reported unexpected Keycloak version ${serverVersion ?? 'unknown'}`);
+  }
+  record('G2-KC-01', `Admin REST version ${serverVersion}; discovery issuer and JWKS endpoint verified`);
   await admin('/realms', {
     method: 'POST',
     body: {
