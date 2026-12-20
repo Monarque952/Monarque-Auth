@@ -34,3 +34,9 @@ test('application reads require a bearer token before accessing the database', a
 
   assert.equal(response.statusCode, 401);
 });
+
+test('identity reads require a bearer token before accessing the database', async () => {
+  const response = await app.inject({ method: 'GET', url: '/control/api/v1/identities' });
+
+  assert.equal(response.statusCode, 401);
+});

@@ -66,3 +66,4 @@ jobs:
         run: |
           npm run db:migrate
           npm run db:migrate
+          npm run test:db
