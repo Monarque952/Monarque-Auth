@@ -44,6 +44,12 @@ registered application. It exposes identity UUIDs and grant lifecycle fields;
 it does not expose HR memberships or permissions and does not provision roles
 in Keycloak.
 
+`PUT /control/api/v1/applications/{applicationId}/access-grants/{identityId}`
+and `POST .../revoke` require the critical scope, a fresh step-up and an
+`Idempotency-Key`. They commit the grant state, operation, audit event and
+minimal outbox event together. They only affect Auth-level product access;
+SIPER remains the authority for memberships and permissions.
+
 The headless read API also exposes safe operation state at
 `GET /control/api/v1/operations/{operationId}` and bounded audit pages at
 `GET /control/api/v1/audit/events`. Both require `auth:control:read`; audit
