@@ -525,18 +525,30 @@ try {
   if (!browserFlow) throw new Error('Keycloak browser authentication flow was not found');
   async function describeFlow(alias) {
     const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(alias)}/executions`);
-    return Promise.all(executions.map(async (execution) => execution.authenticationFlow
-      ? {
-          alias: execution.displayName ?? execution.alias,
-          requirement: execution.requirement,
-          executions: await describeFlow(execution.alias),
-        }
-      : {
+    return Promise.all(executions.map(async (execution) => {
+      if (!execution.authenticationFlow) {
+        return {
           alias: execution.displayName ?? execution.alias,
           providerId: execution.providerId,
           requirement: execution.requirement,
           level: execution.level,
-        }));
+        };
+      }
+      const childFlow = realmFlows.find((flow) => flow.id === execution.flowId || flow.alias === execution.alias);
+      if (!childFlow) {
+        return {
+          alias: execution.displayName ?? execution.alias,
+          flowId: execution.flowId ?? null,
+          requirement: execution.requirement,
+          unresolvedFlow: true,
+        };
+      }
+      return {
+        alias: childFlow.alias,
+        requirement: execution.requirement,
+        executions: await describeFlow(childFlow.alias),
+      };
+    }));
   }
   const browserFlowStructure = await describeFlow(browserFlow.alias);
   console.log(`G2_BROWSER_FLOW_STRUCTURE=${JSON.stringify(browserFlowStructure)}`);
