@@ -73,7 +73,7 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 | Budget <100 USD/mois | LIMITE CONFIRMÉE | Devis/inventaire nécessaires |
 | Ancien objectif du 31 janvier 2027 | REMPLACÉ le 19/12/2026 | SIPER-first; aucune échéance garantie |
 | iOS vérifié | NON VÉRIFIÉ | Ne pas revendiquer essais sans preuve |
-| Gates au 20/12/2026 | G0/G1 PASS; G2 EN COURS; G3 PASS; G4 BLOQUÉ; G5 NO-GO; G6 À OBTENIR | Aucun code avant G5; voir les preuves et blocages ci-dessous |
+| Gates au 20/12/2026 | G0/G1/G2/G3 PASS; G4 BLOQUÉ; G5 NO-GO; G6 À OBTENIR | Aucun code avant G5; voir les preuves et blocages ci-dessous |
 
 ## Suite des gates après approbation G1
 - G2 : éprouver OIDC humain, client_credentials backend, attribution/retrait des scopes SIPER, WebAuthn si retenue, pairwise, récupération et compatibilité Keycloak.
@@ -87,7 +87,7 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 |---|---|---|
 | G0 | PASS — réconciliation documentaire | 09/16 et l'index normatif concordent sur G1 approuvé, G2 en qualification, G3 étude, G4 bloqué et G5 non atteint. |
 | G1 | APPROUVÉ | Décision propriétaire du 19/12/2026 et contrats candidats versionnés. |
-| G2 | EN COURS, non qualifié | Scénarios OIDC, passkey virtuelle, grants, rotation et restauration même-version réussis en CI; essai patch upgrade/rollback lancé sur `1372ec5`. |
+| G2 | PASS — qualification technique limitée | Keycloak 26.8.3, OIDC/PKCE, pairwise, grants, passkey virtuelle, rotation, upgrade/rollback patch et restore prouvés dans les runs #50599822458/#50599822464. |
 | G3 | PASS — étude documentaire | Core/BFF connu sur SHAs `main` stables; migration Connect reportée après G6 et exige ADR/inventaire futur. |
 | G4 | BLOQUÉ | Hôte/domaine observés en hPanel/SSH; disque 89 %, DNS Auth absent, restauration fournisseur estimée 2 h 46; coût/juridiction et restauration Auth restent à prouver. |
 | G5 | NON ATTEINT / NO-GO | G2–G4 restent ouverts et le registre de risques n'a pas été accepté sur preuves suffisantes. |
