@@ -450,7 +450,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   })) loginUrl.searchParams.set(key, value);
   await page.goto(loginUrl.toString(), { waitUntil: 'domcontentloaded' });
   await page.locator('#username').fill(username);
-  const passkeyButton = page.getByText(/sign in with passkey/i).first();
+  const passkeyButton = page.locator('#authenticateWebAuthnButton');
   if (!(await passkeyButton.count())) {
     const body = (await page.locator('body').innerText()).slice(0, 600);
     throw new Error(`Passkey sign-in control was not available: ${body}`);
@@ -526,7 +526,7 @@ async function verifySiperStepUp(client, username, previousContext) {
   if (await usernameField.count()) {
     await usernameField.fill(username);
   }
-  const passkeyButton = previousContext.page.getByText(/sign in with passkey/i).first();
+  const passkeyButton = previousContext.page.locator('#authenticateWebAuthnButton');
   if (await passkeyButton.count()) {
     await passkeyButton.click();
   } else if (await usernameField.count()) {
