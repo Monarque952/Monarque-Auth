@@ -626,40 +626,63 @@ try {
   const formsFlow = await findFlowContainingProvider(stepUpRoot, 'auth-username-password-form');
   if (!formsFlow) throw new Error('Could not resolve the password forms sub-flow in the copied browser flow');
   const formsFlowAlias = formsFlow.alias;
-  const stepUpSubflowAlias = 'SIPER phishing-resistant step-up';
-  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.alias)}/executions/flow`, {
-    method: 'POST',
-    body: { alias: stepUpSubflowAlias, type: 'basic', description: 'Synthetic G2 LoA2 passkey step-up' },
-  }, [201]);
-  const formsExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.alias)}/executions`);
-  const stepUpExecution = formsExecutions.find((execution) => execution.authenticationFlow && execution.displayName === stepUpSubflowAlias);
-  if (!stepUpExecution) throw new Error('Could not resolve the new SIPER step-up sub-flow');
-  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.alias)}/executions`, {
-    method: 'PUT',
-    body: { ...stepUpExecution, requirement: 'CONDITIONAL' },
-  }, [204]);
-  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(stepUpSubflowAlias)}/executions/execution`, {
-    method: 'POST',
-    body: { provider: 'conditional-level-of-authentication' },
-  }, [201]);
-  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(stepUpSubflowAlias)}/executions/execution`, {
-    method: 'POST',
-    body: { provider: 'webauthn-authenticator-passwordless' },
-  }, [201]);
-  const stepUpExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(stepUpSubflowAlias)}/executions`);
-  const loaCondition = stepUpExecutions.find((execution) => execution.providerId === 'conditional-level-of-authentication');
-  const passwordlessExecution = stepUpExecutions.find((execution) => execution.providerId === 'webauthn-authenticator-passwordless');
-  if (!loaCondition?.id || !passwordlessExecution?.id) throw new Error('Could not resolve LoA condition or passkey execution');
-  for (const execution of [loaCondition, passwordlessExecution]) {
-    await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(stepUpSubflowAlias)}/executions`, {
-      method: 'PUT',
-      body: { ...execution, requirement: 'REQUIRED' },
-    }, [204]);
+  const baseFormsExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`);
+  for (const execution of baseFormsExecutions) {
+    let shouldDisable = execution.providerId === 'auth-username-password-form';
+    if (execution.authenticationFlow) {
+      const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
+      shouldDisable ||= childFlow.alias === 'Browser - Conditional 2FA';
+    }
+    if (shouldDisable) {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`, {
+        method: 'PUT',
+        body: { ...execution, requirement: 'DISABLED' },
+      }, [204]);
+    }
   }
-  await admin(`/realms/${realm}/authentication/executions/${loaCondition.id}/config`, {
-    method: 'POST',
-    body: { alias: 'SIPER LoA2 passkey', config: { 'loa-condition-level': '2', 'loa-max-age': '0' } },
-  }, [201]);
+  async function addLoaFlow(alias, provider, level, maxAge) {
+    await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions/flow`, {
+      method: 'POST',
+      body: { alias, type: 'basic', description: `Synthetic G2 SIPER LoA ${level}` },
+    }, [201]);
+    const parentExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`);
+    let subflow;
+    for (const execution of parentExecutions.filter((item) => item.authenticationFlow)) {
+      const candidate = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
+      if (candidate.alias === alias) {
+        subflow = candidate;
+        await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`, {
+          method: 'PUT',
+          body: { ...execution, requirement: 'CONDITIONAL' },
+        }, [204]);
+        break;
+      }
+    }
+    if (!subflow) throw new Error(`Could not resolve the synthetic SIPER LoA ${level} sub-flow`);
+    const subflowAlias = subflow.alias;
+    for (const executionProvider of ['conditional-level-of-authentication', provider]) {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions/execution`, {
+        method: 'POST',
+        body: { provider: executionProvider },
+      }, [201]);
+    }
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions`);
+    const condition = executions.find((execution) => execution.providerId === 'conditional-level-of-authentication');
+    const authenticator = executions.find((execution) => execution.providerId === provider);
+    if (!condition?.id || !authenticator?.id) throw new Error(`Could not resolve executions for SIPER LoA ${level}`);
+    for (const execution of [condition, authenticator]) {
+      await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(subflowAlias)}/executions`, {
+        method: 'PUT',
+        body: { ...execution, requirement: 'REQUIRED' },
+      }, [204]);
+    }
+    await admin(`/realms/${realm}/authentication/executions/${condition.id}/config`, {
+      method: 'POST',
+      body: { alias: `SIPER LoA ${level}`, config: { 'loa-condition-level': String(level), 'loa-max-age': String(maxAge) } },
+    }, [201]);
+  }
+  await addLoaFlow('SIPER LoA 1 password', 'auth-username-password-form', 1, '36000');
+  await addLoaFlow('SIPER LoA 2 passkey', 'webauthn-authenticator-passwordless', 2, '0');
   const loginPassword = randomSecret();
   const humanWithGrant = await createUser('synthetic-employee-granted', loginPassword);
   const userWithoutGrantPassword = randomSecret();
