@@ -1001,6 +1001,10 @@ try {
 
   const passkeyPassword = randomSecret();
   const passkeyUser = await createUser('synthetic-passkey-user', passkeyPassword);
+  await admin(`/realms/${realm}/users/${passkeyUser.id}/role-mappings/realm`, {
+    method: 'POST',
+    body: [role],
+  }, [204]);
   const passkeyContext = await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
   const stepUpRealm = await admin(`/realms/${realm}`);
   await admin(`/realms/${realm}`, {
