@@ -59,6 +59,68 @@ jobs:
       - name: Build and test health contract
         working-directory: apps/control-plane
         run: npm test
+      - name: Start disposable Keycloak
+        env:
+          KEYCLOAK_IMAGE: quay.io/keycloak/keycloak@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+        run: |
+          set -euo pipefail
+          bootstrap_client_secret='ci-bootstrap-client-secret'
+          echo "::add-mask::${bootstrap_client_secret}"
+          docker run --detach --name auth-control-keycloak --network host \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_ID=ci-bootstrap-admin \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_SECRET="${bootstrap_client_secret}" \
+            "${KEYCLOAK_IMAGE}" start-dev --http-host=127.0.0.1 >/dev/null
+      - name: Configure disposable Keycloak realm and service client
+        run: |
+          set -euo pipefail
+          bootstrap_client_secret='ci-bootstrap-client-secret'
+          test_client_secret='ci-control-plane-client-secret'
+          echo "::add-mask::${bootstrap_client_secret}"
+          echo "::add-mask::${test_client_secret}"
+          curl --fail --retry 60 --retry-all-errors --retry-delay 2 --connect-timeout 5 \
+            http://127.0.0.1:8080/realms/master >/dev/null
+          container_id="$(docker ps --filter name=auth-control-keycloak --format '{{.ID}}' | head -n 1)"
+          test -n "${container_id}"
+          docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh config credentials \
+            --server http://127.0.0.1:8080 --realm master \
+            --client ci-bootstrap-admin --secret "${bootstrap_client_secret}" >/dev/null
+          docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh create realms \
+            -s realm=monarque-control-ci -s enabled=true >/dev/null
+          docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh create clients \
+            -r monarque-control-ci -s clientId=control-plane-admin \
+            -s enabled=true -s serviceAccountsEnabled=true \
+            -s clientAuthenticatorType=client-secret -s secret="${test_client_secret}" >/dev/null
+          client_uuid="$(docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh get clients \
+            -r monarque-control-ci -q clientId=control-plane-admin \
+            --fields id --format csv --noquotes | tr -d '\r')"
+          admin_scope_uuid="$(docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh get client-scopes \
+            -r monarque-control-ci -q name=kc-admin-api | jq -r '.[] | select(.name == "kc-admin-api") | .id')"
+          test -n "${client_uuid}"
+          test -n "${admin_scope_uuid}"
+          docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh update \
+            "clients/${client_uuid}/default-client-scopes/${admin_scope_uuid}" \
+            -r monarque-control-ci >/dev/null
+          docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh create roles \
+            -r monarque-control-ci -s name=siper:access >/dev/null
+          service_account_id="$(docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh get users \
+            -r monarque-control-ci -q username=service-account-control-plane-admin \
+            --fields id --format csv --noquotes | tr -d '\r')"
+          test -n "${service_account_id}"
+          docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh add-roles \
+            -r monarque-control-ci --uid "${service_account_id}" \
+            --cclientid realm-management --rolename manage-users \
+            --rolename view-realm --rolename query-users >/dev/null
+          {
+            echo 'KEYCLOAK_TEST_ISSUER=http://127.0.0.1:8080/realms/monarque-control-ci'
+            echo 'KEYCLOAK_TEST_CLIENT_ID=control-plane-admin'
+            echo "KEYCLOAK_TEST_CLIENT_SECRET=${test_client_secret}"
+          } >> "${GITHUB_ENV}"
+      - name: Exercise live Keycloak Admin REST adapter
+        working-directory: apps/control-plane
+        run: npm run test:keycloak
+      - name: Remove disposable Keycloak
+        if: always()
+        run: docker rm --force auth-control-keycloak >/dev/null 2>&1 || true
       - name: Apply and verify idempotent database migration
         working-directory: apps/control-plane
         env:
