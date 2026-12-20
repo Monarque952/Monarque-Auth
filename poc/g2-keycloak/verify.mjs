@@ -445,10 +445,23 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code_verifier: loginVerifier,
   }, client.clientId, client.secret);
   if (loginTokens.status !== 200) throw new Error('Passkey login authorization code exchange failed');
-  await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce, `${passkeyBase}/realms/${realm}`);
+  const idClaims = await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce, `${passkeyBase}/realms/${realm}`);
+  const accessClaims = parseJwt(loginTokens.body.access_token).claims;
   // Keep only the representation read so that the test is explicit about using
   // the Admin REST identity without logging account data.
   if (userRepresentation.id !== user.id) throw new Error('Synthetic passkey user lookup changed unexpectedly');
+  return {
+    idToken: {
+      authTime: typeof idClaims.auth_time === 'number' ? idClaims.auth_time : null,
+      acr: typeof idClaims.acr === 'string' ? idClaims.acr : null,
+      amr: Array.isArray(idClaims.amr) ? idClaims.amr : null,
+    },
+    accessToken: {
+      authTime: typeof accessClaims.auth_time === 'number' ? accessClaims.auth_time : null,
+      acr: typeof accessClaims.acr === 'string' ? accessClaims.acr : null,
+      amr: Array.isArray(accessClaims.amr) ? accessClaims.amr : null,
+    },
+  };
 }
 
 const callbackServer = createServer((req, res) => {
@@ -743,8 +756,8 @@ try {
 
   const passkeyPassword = randomSecret();
   const passkeyUser = await createUser('synthetic-passkey-user', passkeyPassword);
-  await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
-  record('G2-KC-10', 'virtual CTAP2 authenticator registered a passwordless WebAuthn credential and completed a fresh passkey login');
+  const passkeyContext = await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
+  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; auth context claims: ${JSON.stringify(passkeyContext)}`);
 
   const summary = {
     result: 'PASS',
