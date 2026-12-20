@@ -146,6 +146,15 @@ test('application registration commits an audited idempotent operation and a min
       '100',
     );
     assert.equal(auditPage.items.some((event) => event.targetId === created.id), true);
+    const grantId = randomUUID();
+    await pool.query(
+      `INSERT INTO application_access_grant
+         (id, application_id, monarque_identity_id, status, reason_code, granted_by)
+       VALUES ($1, $2, $3, 'active', 'synthetic_ci_test', $3)`,
+      [grantId, created.id, identityId],
+    );
+    const grants = await applications.listAccessGrants(created.id);
+    assert.equal(grants.items.some((grant) => grant.id === grantId && grant.identityId === identityId), true);
   } finally {
     const operations = await pool.query<{ id: string }>(
       "SELECT id FROM control_operation WHERE target_type = 'application' AND target_id IN (SELECT id::text FROM application_registration WHERE slug = $1)",
@@ -158,6 +167,7 @@ test('application registration commits an audited idempotent operation and a min
     }
     await pool.query("DELETE FROM audit_event WHERE target_type = 'application' AND target_id IN (SELECT id::text FROM application_registration WHERE slug = $1)", [request.slug]);
     await pool.query("DELETE FROM control_operation WHERE target_type = 'application' AND target_id IN (SELECT id::text FROM application_registration WHERE slug = $1)", [request.slug]);
+    await pool.query('DELETE FROM application_access_grant WHERE application_id IN (SELECT id FROM application_registration WHERE slug = $1)', [request.slug]);
     await pool.query('DELETE FROM application_registration WHERE slug = $1', [request.slug]);
     await pool.query('DELETE FROM external_subject WHERE id = $1', [subjectLinkId]);
     await pool.query('DELETE FROM monarque_identity WHERE id = $1', [identityId]);

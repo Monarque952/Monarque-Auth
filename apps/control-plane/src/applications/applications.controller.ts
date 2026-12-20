@@ -39,6 +39,15 @@ export class ApplicationsController {
     return this.applications.get(id);
   }
 
+  @Get(':applicationId/access-grants')
+  listAccessGrants(
+    @Param('applicationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query('limit') limit?: string,
+    @Query('cursor') cursor?: string,
+  ) {
+    return this.applications.listAccessGrants(id, limit, cursor);
+  }
+
   @Post()
   @RequireScopes('auth:control:critical')
   @RequireStepUp()

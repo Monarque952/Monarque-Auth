@@ -38,6 +38,12 @@ is `null` because the approved baseline stores no display profile. To initialize
 migration runner applies the G1 schema baseline transactionally and checks the
 stored migration checksum on later runs.
 
+`GET /control/api/v1/applications/{applicationId}/access-grants` requires
+`auth:control:read` and returns bounded, cursor-paginated coarse grants for one
+registered application. It exposes identity UUIDs and grant lifecycle fields;
+it does not expose HR memberships or permissions and does not provision roles
+in Keycloak.
+
 The headless read API also exposes safe operation state at
 `GET /control/api/v1/operations/{operationId}` and bounded audit pages at
 `GET /control/api/v1/audit/events`. Both require `auth:control:read`; audit
