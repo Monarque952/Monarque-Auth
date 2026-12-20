@@ -30,6 +30,16 @@ interface HistoricalApplicationRow extends ApplicationRow {
   operation_version: number;
 }
 
+interface AccessGrantRow {
+  id: string;
+  application_id: string;
+  monarque_identity_id: string;
+  status: 'active' | 'revoked' | 'expired';
+  expires_at: Date | null;
+  created_at: Date;
+  revoked_at: Date | null;
+}
+
 const APPLICATION_FIELDS = `id, slug, display_name, environment, status,
   access_policy, created_at, version`;
 
@@ -74,6 +84,18 @@ function presentHistorical(row: HistoricalApplicationRow) {
   return { ...present(row), status, version: row.operation_version };
 }
 
+function presentGrant(row: AccessGrantRow) {
+  return {
+    id: row.id,
+    applicationId: row.application_id,
+    identityId: row.monarque_identity_id,
+    status: row.status,
+    expiresAt: row.expires_at?.toISOString() ?? null,
+    createdAt: row.created_at.toISOString(),
+    revokedAt: row.revoked_at?.toISOString() ?? null,
+  };
+}
+
 async function loadHistoricalApplication(client: PoolClient, operationId: string) {
   const result = await client.query<HistoricalApplicationRow>(
     `SELECT application.id, application.slug, application.display_name,
@@ -98,6 +120,48 @@ async function loadHistoricalApplication(client: PoolClient, operationId: string
 @Injectable()
 export class ApplicationsService {
   constructor(@Inject(DATABASE_POOL) private readonly pool: DatabasePool) {}
+
+  async listAccessGrants(applicationId: string, limitValue?: string, cursorValue?: string) {
+    const limit = parsePageLimit(limitValue);
+    const cursor = decodePageCursor(cursorValue);
+    if (!this.pool) throw new ServiceUnavailableException();
+    try {
+      const application = await this.pool.query<{ id: string }>(
+        'SELECT id FROM application_registration WHERE id = $1::uuid',
+        [applicationId],
+      );
+      if (!application.rows[0]) throw new NotFoundException();
+      const result = cursor
+        ? await this.pool.query<AccessGrantRow>(
+            `SELECT id, application_id, monarque_identity_id, status, expires_at, created_at, revoked_at
+             FROM application_access_grant
+             WHERE application_id = $1::uuid
+               AND (created_at, id) < ($2::timestamptz, $3::uuid)
+             ORDER BY created_at DESC, id DESC LIMIT $4`,
+            [applicationId, cursor.createdAt, cursor.id, limit + 1],
+          )
+        : await this.pool.query<AccessGrantRow>(
+            `SELECT id, application_id, monarque_identity_id, status, expires_at, created_at, revoked_at
+             FROM application_access_grant
+             WHERE application_id = $1::uuid
+             ORDER BY created_at DESC, id DESC LIMIT $2`,
+            [applicationId, limit + 1],
+          );
+      const hasMore = result.rows.length > limit;
+      const rows = result.rows.slice(0, limit);
+      const last = rows.at(-1);
+      return {
+        items: rows.map(presentGrant),
+        nextCursor: hasMore && last
+          ? encodePageCursor({ createdAt: last.created_at.toISOString(), id: last.id })
+          : null,
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      if (error instanceof BadRequestException) throw error;
+      throw new ServiceUnavailableException();
+    }
+  }
 
   async register(
     body: unknown,

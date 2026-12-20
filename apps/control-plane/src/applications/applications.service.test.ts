@@ -81,6 +81,36 @@ test('rejects invalid application requests and missing idempotency before databa
   }, principal), BadRequestException);
 });
 
+test('lists only coarse application grants with bounded pagination', async () => {
+  const grantRows = [
+    {
+      id: '58f7b6ea-52df-4fb2-84b8-2f0ca594a2d8',
+      application_id: rows[0]!.id,
+      monarque_identity_id: '4a5a8e74-9570-4faf-a61c-0a05d99de9bb',
+      status: 'active' as const,
+      expires_at: null,
+      created_at: new Date('2026-12-20T10:00:00.000Z'),
+      revoked_at: null,
+    },
+  ];
+  const service = new ApplicationsService({
+    query: async (sql: string) => sql.includes('FROM application_registration')
+      ? { rows: [{ id: rows[0]!.id }] }
+      : { rows: [...grantRows, { ...grantRows[0]!, id: '6f21ae0b-3553-44a5-a6d5-f9793f0652c7' }] },
+  } as unknown as DatabasePool);
+  const page = await service.listAccessGrants(rows[0]!.id, '1');
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0]?.status, 'active');
+  assert.equal(page.items[0]?.identityId, grantRows[0]!.monarque_identity_id);
+  assert.equal(typeof page.nextCursor, 'string');
+
+  const missing = new ApplicationsService({
+    query: async () => ({ rows: [] }),
+  } as unknown as DatabasePool);
+  await assert.rejects(missing.listAccessGrants(rows[0]!.id), NotFoundException);
+  await assert.rejects(new ApplicationsService(null).listAccessGrants(rows[0]!.id), ServiceUnavailableException);
+});
+
 test('returns not found without leaking database errors', async () => {
   const service = serviceWithQuery(async () => ({ rows: [] }));
   await assert.rejects(service.get(rows[0]!.id), NotFoundException);
