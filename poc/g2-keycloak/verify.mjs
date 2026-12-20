@@ -97,6 +97,14 @@ function parseJwt(jwt) {
   };
 }
 
+function authenticationContext(claims) {
+  return {
+    authTime: typeof claims.auth_time === 'number' ? claims.auth_time : null,
+    acr: typeof claims.acr === 'string' ? claims.acr : null,
+    amr: Array.isArray(claims.amr) ? claims.amr : null,
+  };
+}
+
 async function verifyIdToken(idToken, expectedClient, expectedNonce, expectedIssuer = `${base}/realms/${realm}`) {
   const jwt = parseJwt(idToken);
   const keys = await (await request(`${base}/realms/${realm}/protocol/openid-connect/certs`)).json();
@@ -452,14 +460,10 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   if (userRepresentation.id !== user.id) throw new Error('Synthetic passkey user lookup changed unexpectedly');
   return {
     idToken: {
-      authTime: typeof idClaims.auth_time === 'number' ? idClaims.auth_time : null,
-      acr: typeof idClaims.acr === 'string' ? idClaims.acr : null,
-      amr: Array.isArray(idClaims.amr) ? idClaims.amr : null,
+      ...authenticationContext(idClaims),
     },
     accessToken: {
-      authTime: typeof accessClaims.auth_time === 'number' ? accessClaims.auth_time : null,
-      acr: typeof accessClaims.acr === 'string' ? accessClaims.acr : null,
-      amr: Array.isArray(accessClaims.amr) ? accessClaims.amr : null,
+      ...authenticationContext(accessClaims),
     },
   };
 }
@@ -566,11 +570,12 @@ try {
   }
 
   const first = await authorize(browser, humanA, 'synthetic-employee-granted', loginPassword);
+  const passwordAccessContext = authenticationContext(parseJwt(first.tokens.access_token).claims);
   const second = await authorize(browser, humanB, 'synthetic-employee-granted', loginPassword);
   const partner = await authorize(browser, partnerClient, 'synthetic-employee-granted', loginPassword);
   if (first.claims.sub !== second.claims.sub) fail('G2-KC-04', 'same sector did not yield a stable pairwise subject');
   if (first.claims.sub === partner.claims.sub) fail('G2-KC-04', 'different sectors yielded a correlatable subject');
-  record('G2-KC-02', 'Authorization Code + PKCE S256, state, nonce, issuer, audience and signature verified in Chromium');
+  record('G2-KC-02', `Authorization Code + PKCE S256, state, nonce, issuer, audience and signature verified; password access-token auth context: ${JSON.stringify(passwordAccessContext)}`);
   record('G2-KC-04', 'same SIPER sector shares sub; distinct partner sector receives a different sub');
 
   for (const [label, expectedClient, expectedNonce, expectedIssuer] of [
@@ -757,7 +762,7 @@ try {
   const passkeyPassword = randomSecret();
   const passkeyUser = await createUser('synthetic-passkey-user', passkeyPassword);
   const passkeyContext = await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
-  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; auth context claims: ${JSON.stringify(passkeyContext)}`);
+  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: passkeyContext })}`);
 
   const summary = {
     result: 'PASS',
