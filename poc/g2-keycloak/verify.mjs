@@ -70,9 +70,9 @@ async function admin(path, options = {}, expected = [200, 201, 204]) {
   }, expected);
 }
 
-async function tokenPost(data, clientId, secret) {
+async function tokenPost(data, clientId, secret, endpointBase = base) {
   const body = new URLSearchParams(data);
-  const response = await request(`${base}/realms/${realm}/protocol/openid-connect/token`, {
+  const response = await request(`${endpointBase}/realms/${realm}/protocol/openid-connect/token`, {
     method: 'POST',
     headers: {
       authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString('base64')}`,
@@ -405,7 +405,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code: registrationParams.get('code'),
     redirect_uri: client.redirectUri,
     code_verifier: registrationVerifier,
-  }, client.clientId, client.secret);
+  }, client.clientId, client.secret, passkeyBase);
   if (registrationTokens.status !== 200) throw new Error('Passkey enrollment authorization code exchange failed');
   await verifyIdToken(registrationTokens.body.id_token, client.clientId, registrationNonce, `${passkeyBase}/realms/${realm}`);
   const credentials = await admin(`/realms/${realm}/users/${user.id}/credentials`);
@@ -457,7 +457,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     code: loginParams.get('code'),
     redirect_uri: client.redirectUri,
     code_verifier: loginVerifier,
-  }, client.clientId, client.secret);
+  }, client.clientId, client.secret, passkeyBase);
   if (loginTokens.status !== 200) throw new Error('Passkey login authorization code exchange failed');
   const idClaims = await verifyIdToken(loginTokens.body.id_token, client.clientId, loginNonce, `${passkeyBase}/realms/${realm}`);
   const accessClaims = parseJwt(loginTokens.body.access_token).claims;
@@ -528,7 +528,7 @@ async function verifySiperStepUp(client, username, previousContext) {
     code: params.get('code'),
     redirect_uri: client.redirectUri,
     code_verifier: verifier,
-  }, client.clientId, client.secret);
+  }, client.clientId, client.secret, passkeyBase);
   if (tokens.status !== 200) throw new Error(`SIPER step-up code exchange returned ${tokens.status}`);
   await verifyIdToken(tokens.body.id_token, client.clientId, nonce, `${passkeyBase}/realms/${realm}`);
   const claims = await verifyAccessToken(
@@ -607,7 +607,7 @@ async function authenticatePasswordOnPage(client, username, password, page) {
     code: params.get('code'),
     redirect_uri: client.redirectUri,
     code_verifier: verifier,
-  }, client.clientId, client.secret);
+  }, client.clientId, client.secret, passkeyBaseUrl.origin);
   if (tokens.status !== 200) throw new Error(`LoA1 password code exchange returned ${tokens.status}`);
   await verifyIdToken(tokens.body.id_token, client.clientId, nonce);
   const claims = await verifyAccessToken(tokens.body.access_token, client.clientId, 'siper:access');
