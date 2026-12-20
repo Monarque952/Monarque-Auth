@@ -534,10 +534,11 @@ try {
           level: execution.level,
         };
       }
-      const childFlow = realmFlows.find((flow) => flow.id === execution.flowId || flow.alias === execution.alias);
+      const childAlias = execution.alias ?? execution.displayName;
+      const childFlow = realmFlows.find((flow) => flow.id === execution.flowId || flow.alias === childAlias);
       if (!childFlow) {
         return {
-          alias: execution.displayName ?? execution.alias,
+          alias: childAlias ?? null,
           flowId: execution.flowId ?? null,
           requirement: execution.requirement,
           unresolvedFlow: true,
