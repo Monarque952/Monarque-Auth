@@ -94,3 +94,8 @@ and maps provider failures without returning raw upstream bodies. Set
 process environment; production configuration requires them, and they must
 not be stored in Git or the control-plane database. The adapter is not yet
 connected to an identity command or tested against a live Keycloak instance.
+
+Identity suspension, restoration and session revocation are exposed as
+critical, step-up protected commands. They update only the global lifecycle
+state and enqueue a minimal reconciliation event transactionally; this release
+does not claim that Keycloak has already applied the change.
