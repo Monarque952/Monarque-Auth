@@ -575,7 +575,12 @@ async function authenticatePasswordOnPage(client, username, password, page) {
     callbackWaiter = undefined;
     const body = (await page.locator('body').innerText()).slice(0, 600);
     const fields = await page.locator('input').evaluateAll((inputs) => inputs.map((input) => `${input.id || '-'}:${input.name || '-'}:${input.type || '-'}`));
-    throw new Error(`LoA1 password login form was not shown (HTTP ${authorizationStatus ?? 'unknown'}) at ${new URL(page.url()).pathname} (${fields.join(',')}): ${body}`);
+    let eventError = 'unavailable';
+    try {
+      const events = await admin(`/realms/${realm}/events?type=LOGIN_ERROR&max=5`);
+      eventError = events.find((event) => event.clientId === client.clientId)?.error ?? 'no-login-error-event';
+    } catch {}
+    throw new Error(`LoA1 password login form was not shown (HTTP ${authorizationStatus ?? 'unknown'}, event=${eventError}) at ${new URL(page.url()).pathname} (${fields.join(',')}): ${body}`);
   }
   callbackWaiter = undefined;
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
@@ -1003,6 +1008,10 @@ try {
       attributes: { ...stepUpRealm.attributes, 'acr.loa.map': '{"1":1,"siper-phishing-resistant":2}' },
     },
   }, [204]);
+  const boundRealm = await admin(`/realms/${realm}`);
+  if (boundRealm.browserFlow !== stepUpFlowAlias || boundRealm.attributes?.['acr.loa.map'] !== '{"1":1,"siper-phishing-resistant":2}') {
+    throw new Error('SIPER step-up realm binding or ACR-to-LoA mapping was not persisted');
+  }
   await passkeyContext.context.clearCookies();
   const loa1Context = await authenticatePasswordOnPage(
     humanA,
