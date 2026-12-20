@@ -527,6 +527,43 @@ async function verifySiperStepUp(client, username, previousContext) {
   return authenticationContext(claims);
 }
 
+async function authenticatePasswordOnPage(client, username, password, page) {
+  const verifier = randomSecret();
+  const state = randomSecret();
+  const nonce = randomSecret();
+  const url = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  for (const [key, value] of Object.entries({
+    client_id: client.clientId,
+    response_type: 'code',
+    redirect_uri: client.redirectUri,
+    scope: 'openid profile email siper:access',
+    state,
+    nonce,
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  })) url.searchParams.set(key, value);
+  const callback = waitForCallback();
+  await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+  await page.locator('#username').fill(username);
+  await page.locator('#password').fill(password);
+  await page.locator('#kc-login').click();
+  const params = await callback;
+  callbackWaiter = undefined;
+  if (params.get('error') || params.get('state') !== state || !params.get('code')) {
+    throw new Error('LoA1 password authorization did not return a valid callback');
+  }
+  const tokens = await tokenPost({
+    grant_type: 'authorization_code',
+    code: params.get('code'),
+    redirect_uri: client.redirectUri,
+    code_verifier: verifier,
+  }, client.clientId, client.secret);
+  if (tokens.status !== 200) throw new Error(`LoA1 password code exchange returned ${tokens.status}`);
+  await verifyIdToken(tokens.body.id_token, client.clientId, nonce);
+  const claims = await verifyAccessToken(tokens.body.access_token, client.clientId, 'siper:access');
+  return authenticationContext(claims);
+}
+
 const callbackServer = createServer((req, res) => {
   const url = new URL(req.url, redirectUri);
   if (url.pathname !== '/callback' || !callbackWaiter) {
@@ -934,8 +971,15 @@ try {
       attributes: { ...stepUpRealm.attributes, 'acr.loa.map': '{"siper-phishing-resistant":2}' },
     },
   }, [204]);
+  await passkeyContext.context.clearCookies();
+  const loa1Context = await authenticatePasswordOnPage(
+    humanA,
+    'synthetic-passkey-user',
+    passkeyPassword,
+    passkeyContext.page,
+  );
   const stepUpContext = await verifySiperStepUp(humanA, 'synthetic-passkey-user', {
-    ...passkeyContext.accessToken,
+    ...loa1Context,
     page: passkeyContext.page,
   });
   await passkeyContext.context.close();
