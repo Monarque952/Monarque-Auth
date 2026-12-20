@@ -9,6 +9,7 @@ import { ApplicationsModule } from './applications/applications.module.js';
 import { IdentitiesModule } from './identities/identities.module.js';
 import { OperationsModule } from './operations/operations.module.js';
 import { KeycloakModule } from './keycloak/keycloak.module.js';
+import { OutboxModule } from './outbox/outbox.module.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { KeycloakModule } from './keycloak/keycloak.module.js';
     IdentitiesModule,
     OperationsModule,
     KeycloakModule,
+    OutboxModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],

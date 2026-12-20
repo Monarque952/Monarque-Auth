@@ -16,6 +16,11 @@ export interface CreateKeycloakUserInput {
   username?: string | null;
 }
 
+interface RealmRoleRepresentation {
+  id?: unknown;
+  name?: unknown;
+}
+
 interface TokenResponse {
   access_token?: unknown;
   expires_in?: unknown;
@@ -52,6 +57,10 @@ export class KeycloakAdminClient {
     private readonly fetcher: typeof fetch = fetch,
   ) {
     this.endpoints = configuration.issuer ? issuerEndpoints(configuration.issuer) : null;
+  }
+
+  get configuredIssuer(): string | null {
+    return this.configuration.issuer;
   }
 
   async createUser(input: CreateKeycloakUserInput): Promise<{ id: string }> {
@@ -101,6 +110,23 @@ export class KeycloakAdminClient {
 
   async revokeUserSessions(userId: string): Promise<void> {
     await this.adminRequest(`users/${this.pathId(userId)}/logout`, { method: 'POST' }, [204]);
+  }
+
+  async setRealmRole(userId: string, roleName: string, enabled: boolean): Promise<void> {
+    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(roleName)) throw new ConflictException('Invalid realm role reference');
+    const roleResponse = await this.adminRequest(`roles/${encodeURIComponent(roleName)}`, { method: 'GET' }, [200]);
+    let role: RealmRoleRepresentation;
+    try {
+      role = await roleResponse.json() as RealmRoleRepresentation;
+    } catch {
+      throw new ServiceUnavailableException('Identity provider returned an invalid role');
+    }
+    if (typeof role.id !== 'string' || typeof role.name !== 'string' || role.name !== roleName) {
+      throw new ServiceUnavailableException('Identity provider returned an invalid role');
+    }
+    const path = `users/${this.pathId(userId)}/role-mappings/realm`;
+    const body = JSON.stringify([{ id: role.id, name: role.name }]);
+    await this.adminRequest(path, { method: enabled ? 'POST' : 'DELETE', body }, [204]);
   }
 
   private pathId(value: string): string {

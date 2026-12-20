@@ -92,8 +92,9 @@ revocation. It caches short-lived service tokens, retries one rejected token,
 and maps provider failures without returning raw upstream bodies. Set
 `KEYCLOAK_ADMIN_CLIENT_ID` and `KEYCLOAK_ADMIN_CLIENT_SECRET` together in the
 process environment; production configuration requires them, and they must
-not be stored in Git or the control-plane database. The adapter is not yet
-connected to an identity command or tested against a live Keycloak instance.
+not be stored in Git or the control-plane database. The optional outbox worker
+connects supported identity and grant events to this adapter when explicitly
+enabled; it has not been tested against a live Keycloak instance.
 
 Identity suspension, restoration and session revocation are exposed as
 critical, step-up protected commands. They update only the global lifecycle
@@ -104,3 +105,8 @@ OAuth client metadata is readable through the application client page and the
 client detail route. Responses contain no credential material or secret
 reference. Client registration, review and activation remain separate work
 until the approved external secret-store contract is available.
+
+`OUTBOX_WORKER_ENABLED` is `false` by default. When enabled, the worker claims
+only supported identity and grant events, retries transient provider failures
+with a bounded backoff, and moves exhausted events to `dead_letter`. Unsupported
+application events remain pending for a later consumer.
