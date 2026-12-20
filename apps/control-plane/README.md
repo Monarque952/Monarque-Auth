@@ -32,7 +32,8 @@ The health endpoints follow the G1 contract at
 The application metadata read endpoints require an access token with
 `auth:control:read`. They return only Auth application registration metadata;
 SIPER remains responsible for HR organization, establishment, membership and
-permission checks. To initialize a local PostgreSQL database, set
+permission checks. Identity reads return lifecycle metadata only; `displayName`
+is `null` because the approved baseline stores no display profile. To initialize a local PostgreSQL database, set
 `DATABASE_URL` to a disposable database and run `npm run db:migrate`. The
 migration runner applies the G1 schema baseline transactionally and checks the
 stored migration checksum on later runs.
