@@ -31,6 +31,22 @@ test('production startup requires a secure issuer and a control-plane audience',
     }),
     /KEYCLOAK_ISSUER must use HTTPS in production/,
   );
+  assert.throws(
+    () => validateEnvironment({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://user:pw@db.invalid/auth',
+      KEYCLOAK_ISSUER: 'https://identity.invalid/realms/auth',
+      AUTH_CONTROL_AUDIENCE: 'auth-control-plane',
+    }),
+    /Keycloak admin service credentials are required in production/,
+  );
+});
+
+test('Keycloak admin service credentials must be provided as a pair', () => {
+  assert.throws(
+    () => validateEnvironment({ KEYCLOAK_ADMIN_CLIENT_ID: 'synthetic-admin' }),
+    /Keycloak admin client ID and secret must be configured together/,
+  );
 });
 
 test('invalid ports are rejected during configuration validation', () => {

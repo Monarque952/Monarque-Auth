@@ -12,6 +12,8 @@ const environmentSchema = z.object({
     })
     .optional(),
   KEYCLOAK_ISSUER: z.string().url().optional(),
+  KEYCLOAK_ADMIN_CLIENT_ID: z.string().trim().min(1).max(128).optional(),
+  KEYCLOAK_ADMIN_CLIENT_SECRET: z.string().min(1).max(512).optional(),
   AUTH_CONTROL_AUDIENCE: z.string().trim().min(3).max(128).optional(),
 });
 
@@ -27,11 +29,20 @@ export function validateEnvironment(environment: Record<string, unknown>) {
   if (parsed.NODE_ENV === 'production' && !parsed.AUTH_CONTROL_AUDIENCE) {
     throw new Error('AUTH_CONTROL_AUDIENCE is required in production');
   }
+  if (Boolean(parsed.KEYCLOAK_ADMIN_CLIENT_ID) !== Boolean(parsed.KEYCLOAK_ADMIN_CLIENT_SECRET)) {
+    throw new Error('Keycloak admin client ID and secret must be configured together');
+  }
   if (
     parsed.NODE_ENV === 'production' &&
     !parsed.KEYCLOAK_ISSUER?.startsWith('https://')
   ) {
     throw new Error('KEYCLOAK_ISSUER must use HTTPS in production');
+  }
+  if (
+    parsed.NODE_ENV === 'production' &&
+    (!parsed.KEYCLOAK_ADMIN_CLIENT_ID || !parsed.KEYCLOAK_ADMIN_CLIENT_SECRET)
+  ) {
+    throw new Error('Keycloak admin service credentials are required in production');
   }
 
   return parsed;
