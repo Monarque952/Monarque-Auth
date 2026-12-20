@@ -549,6 +549,12 @@ async function authenticatePasswordOnPage(client, username, password, page) {
     code_challenge_method: 'S256',
   })) url.searchParams.set(key, value);
   const callback = waitForCallback(15000);
+  let authorizationStatus = null;
+  page.on('response', (response) => {
+    if (new URL(response.url()).pathname === `/realms/${realm}/protocol/openid-connect/auth`) {
+      authorizationStatus = response.status();
+    }
+  });
   await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
   const usernameField = page.locator('#username');
   const firstPageResult = await Promise.race([
@@ -569,7 +575,7 @@ async function authenticatePasswordOnPage(client, username, password, page) {
     callbackWaiter = undefined;
     const body = (await page.locator('body').innerText()).slice(0, 600);
     const fields = await page.locator('input').evaluateAll((inputs) => inputs.map((input) => `${input.id || '-'}:${input.name || '-'}:${input.type || '-'}`));
-    throw new Error(`LoA1 password login form was not shown at ${new URL(page.url()).pathname} (${fields.join(',')}): ${body}`);
+    throw new Error(`LoA1 password login form was not shown (HTTP ${authorizationStatus ?? 'unknown'}) at ${new URL(page.url()).pathname} (${fields.join(',')}): ${body}`);
   }
   callbackWaiter = undefined;
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
