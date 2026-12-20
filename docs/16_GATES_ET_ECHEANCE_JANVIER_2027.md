@@ -1,22 +1,22 @@
 # 16 — Jalons G0–G7 et cible du 31 janvier 2027
 
-**Date de référence** : 31 octobre 2026. **Objectif utilisateur** : V1 Auth avant le 31/01/2027, un développeur avec Codex. Ce calendrier est une ambition, **non un engagement de conformité, de performance ou de livraison**.
+**Date de décision initiale** : 31 octobre 2026. **Mise à jour de portée** : 19–20 décembre 2026. La cible générale V1 avant le 31/01/2027 a été remplacée comme urgence par la priorité SIPER-first; aucun engagement de livraison n'est fixé.
 
-| Gate | Livrable / preuve | État au 31/10/2026 |
+| Gate | Livrable / preuve | État au 20/12/2026 |
 |---|---|---|
-| G0 | cohérence de toutes décisions, registre ADR | PARTIEL — complété par 14–16, vérification finale à réaliser |
+| G0 | cohérence de toutes décisions, registre ADR | EN REVUE — réconcilier les statuts historiques de ce document avec les preuves G2–G4 actuelles |
 | G1 | Baseline SIPER-first des chapitres 00–27, matrices tests/flux/erreurs et contrats | APPROUVÉ explicitement par le propriétaire le 19/12/2026; extensions hors périmètre restent proposées |
-| G2 | POC Keycloak reproductible, protocole, WebAuthn, pairwise, fédération, mises à niveau | NON EXÉCUTÉ |
-| G3 | inventaire/document de compatibilité Monarque Connect, **sans modifier son code** | NON EXÉCUTÉ |
-| G4 | inventaire VPS, coût, risques, backup, sécurité, domaines, topologie, modèles d'accès | NON EXÉCUTÉ |
-| G5 | approbation propriétaire explicite, plan Codex, CI, exigences et go/no-go de développement | **NON AUTORISÉ** |
+| G2 | POC Keycloak reproductible, protocole, WebAuthn, pairwise, fédération, mises à niveau | EN COURS — scénarios principaux CI réussis; upgrade/rollback patch en CI, sans conclusion avant run vert |
+| G3 | inventaire/document de compatibilité Monarque Connect, **sans modifier son code** | PASS — Core et BFF connu documentés sur `main`; transition Connect exclue jusqu'après G6 et décision ADR ultérieure |
+| G4 | inventaire VPS, coût, risques, backup, sécurité, domaines, topologie, modèles d'accès | BLOQUÉ — inventaire hPanel/SSH effectué; DNS Auth absent, disque 89 %, backups hebdo (restauration estimée 2 h 46), coût/juridiction et reprise Auth non validés |
+| G5 | approbation propriétaire explicite, plan Codex, CI, exigences et go/no-go de développement | NO-GO — G2–G4 restent ouverts; aucun code applicatif |
 | G6 | Livraison Auth centrée SIPER, qualifiée sur clients de référence et données synthétiques, avec sécurité et restauration | NON EXÉCUTÉ |
 | G7 | Premier pilote réel SIPER après G6, puis extension ultérieure à MIC selon contrat et décision séparés | DIFFÉRÉ |
 
 ## Ordre de travail recommandé
 1. **Conception :** chapitres 00–27, registre normatif, cas d'échec et contrats.
 2. **Qualification pré-implémentation :** POC Keycloak non applicatif sur données synthétiques (G2), audit passif Monarque Connect G3, inventaire technique du VPS et coûts G4.
-3. **Décision G5** : propriétaire confirme par écrit le début de développement après revue des résultats, points ouverts et risques; ne pas obtenir automatiquement G5 par conversation.
+3. **Décision G5** : propriétaire confirme par écrit le début de développement après revue des résultats, points ouverts et risques; l'autorisation de préparer G5 ne clôt pas les preuves qui le précèdent.
 4. **Code Auth uniquement** : Keycloak configuré + control plane NestJS complet, tests CLI/API sans frontend, console optionnelle et clients techniques de référence.
 5. **G6** : E2E du périmètre SIPER, sécurité, données synthétiques, résilience, performance et restauration ; la qualification ne dépend pas d'une intégration réelle SIPER.
 6. **G7** : intégration réelle SIPER après G6. MIC et les autres consommateurs sont reportés jusqu'à validation de ce premier parcours.
