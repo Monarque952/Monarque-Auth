@@ -826,7 +826,7 @@ try {
     }, [201]);
   }
   await addLoaFlow('SIPER LoA 1 password', 'auth-username-password-form', 1, '36000');
-  await addLoaFlow('SIPER LoA 2 passkey', 'webauthn-authenticator-passwordless', 2, '0');
+  await addLoaFlow('SIPER LoA 2 passkey', 'webauthn-authenticator-passwordless', 2, '300');
   const loginPassword = randomSecret();
   const humanWithGrant = await createUser('synthetic-employee-granted', loginPassword);
   const userWithoutGrantPassword = randomSecret();
