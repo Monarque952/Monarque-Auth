@@ -350,6 +350,21 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
 
   const context = await browser.newContext();
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.__g2WebAuthnTrace = [];
+    const originalGet = navigator.credentials.get.bind(navigator.credentials);
+    navigator.credentials.get = async (options) => {
+      window.__g2WebAuthnTrace.push({ operation: 'get', publicKey: Boolean(options?.publicKey) });
+      try {
+        const credential = await originalGet(options);
+        window.__g2WebAuthnTrace.push({ operation: 'get', result: 'fulfilled' });
+        return credential;
+      } catch (error) {
+        window.__g2WebAuthnTrace.push({ operation: 'get', result: 'rejected', error: error?.name ?? 'UnknownError' });
+        throw error;
+      }
+    };
+  });
   page.on('pageerror', (error) => console.error(`Passkey browser script error: ${error.message.slice(0, 250)}`));
   const cdp = await context.newCDPSession(page);
   await cdp.send('WebAuthn.enable');
@@ -526,7 +541,9 @@ async function verifySiperStepUp(client, username, previousContext) {
       const events = await admin(`/realms/${realm}/events?type=LOGIN_ERROR&max=5`);
       eventError = events.find((event) => event.clientId === client.clientId)?.error ?? 'no-login-error-event';
     } catch {}
-    throw new Error(`SIPER step-up did not finish (event=${eventError}, path=${new URL(previousContext.page.url()).pathname}): ${body}`);
+    let webAuthnTrace = [];
+    try { webAuthnTrace = await previousContext.page.evaluate(() => window.__g2WebAuthnTrace ?? []); } catch {}
+    throw new Error(`SIPER step-up did not finish (event=${eventError}, webauthn=${JSON.stringify(webAuthnTrace)}, path=${new URL(previousContext.page.url()).pathname}): ${body}`);
   }
   callbackWaiter = undefined;
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
