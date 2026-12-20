@@ -371,6 +371,8 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   });
   const cdp = await context.newCDPSession(page);
   await cdp.send('WebAuthn.enable');
+  const webAuthnState = { assertions: 0 };
+  cdp.on('WebAuthn.credentialAsserted', () => { webAuthnState.assertions += 1; });
   await cdp.send('WebAuthn.addVirtualAuthenticator', {
     options: {
       protocol: 'ctap2',
@@ -491,6 +493,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     },
     context,
     page,
+    webAuthnState,
   };
 }
 
@@ -521,6 +524,17 @@ async function verifySiperStepUp(client, username, previousContext) {
     code_challenge_method: 'S256',
   })) url.searchParams.set(key, value);
   const callback = waitForCallback(20000);
+  const stepUpNetwork = [];
+  previousContext.page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/login-actions/')) {
+      stepUpNetwork.push({ method: request.method(), path: new URL(request.url()).pathname });
+    }
+  });
+  previousContext.page.on('response', (response) => {
+    if (new URL(response.url()).pathname.includes('/login-actions/')) {
+      stepUpNetwork.push({ status: response.status(), path: new URL(response.url()).pathname });
+    }
+  });
   await previousContext.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
   const usernameField = previousContext.page.locator('#username');
   if (await usernameField.count()) {
@@ -552,7 +566,7 @@ async function verifySiperStepUp(client, username, previousContext) {
           .catch(() => []),
       })));
     } catch {}
-    throw new Error(`SIPER step-up did not finish (event=${eventError}, browser=${JSON.stringify(browserTrace)}, path=${new URL(previousContext.page.url()).pathname}): ${body}`);
+    throw new Error(`SIPER step-up did not finish (event=${eventError}, assertions=${previousContext.webAuthnState?.assertions ?? 'unavailable'}, network=${JSON.stringify(stepUpNetwork.slice(-8))}, browser=${JSON.stringify(browserTrace)}, path=${new URL(previousContext.page.url()).pathname}): ${body}`);
   }
   callbackWaiter = undefined;
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
@@ -1082,6 +1096,7 @@ try {
   const stepUpContext = await verifySiperStepUp(humanA, 'synthetic-passkey-user', {
     ...loa1Context,
     page: passkeyContext.page,
+    webAuthnState: passkeyContext.webAuthnState,
   });
   await passkeyContext.context.close();
   record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: { idToken: passkeyContext.idToken, accessToken: passkeyContext.accessToken } })}`);
