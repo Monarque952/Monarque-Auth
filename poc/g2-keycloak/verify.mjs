@@ -520,6 +520,27 @@ try {
     },
   }, [201]);
 
+  const realmFlows = await admin(`/realms/${realm}/authentication/flows`);
+  const browserFlow = realmFlows.find((flow) => flow.alias === 'browser');
+  if (!browserFlow) throw new Error('Keycloak browser authentication flow was not found');
+  async function describeFlow(alias) {
+    const executions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(alias)}/executions`);
+    return Promise.all(executions.map(async (execution) => execution.authenticationFlow
+      ? {
+          alias: execution.displayName ?? execution.alias,
+          requirement: execution.requirement,
+          executions: await describeFlow(execution.alias),
+        }
+      : {
+          alias: execution.displayName ?? execution.alias,
+          providerId: execution.providerId,
+          requirement: execution.requirement,
+          level: execution.level,
+        }));
+  }
+  const browserFlowStructure = await describeFlow(browserFlow.alias);
+  console.log(`G2_BROWSER_FLOW_STRUCTURE=${JSON.stringify(browserFlowStructure)}`);
+
   const loginPassword = randomSecret();
   const humanWithGrant = await createUser('synthetic-employee-granted', loginPassword);
   const userWithoutGrantPassword = randomSecret();
