@@ -476,6 +476,57 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   };
 }
 
+async function authorizePhishingResistantStepUp(page, client, username) {
+  const verifier = randomSecret();
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const state = randomSecret();
+  const nonce = randomSecret();
+  const url = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  for (const [key, value] of Object.entries({
+    client_id: client.clientId,
+    response_type: 'code',
+    redirect_uri: client.redirectUri,
+    scope: 'openid profile email siper:access',
+    state,
+    nonce,
+    login_hint: username,
+    prompt: 'login',
+    acr_values: 'siper-phishing-resistant',
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+  })) url.searchParams.set(key, value);
+  const callback = waitForCallback(30000);
+  await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+  if (await page.locator('#username').count()) await page.locator('#username').fill(username);
+  const passkeyButton = page.locator('#authenticateWebAuthnButton');
+  if (!(await passkeyButton.count())) {
+    const body = (await page.locator('body').innerText()).slice(0, 600);
+    throw new Error(`Step-up passkey control was not available: ${body}`);
+  }
+  await passkeyButton.click();
+  const params = await callback;
+  if (params.get('error') || params.get('state') !== state || !params.get('code')) {
+    throw new Error(`Step-up callback did not return a valid authorization code: ${params.get('error') ?? 'invalid_callback'}`);
+  }
+  const exchange = await tokenPost({
+    grant_type: 'authorization_code',
+    code: params.get('code'),
+    redirect_uri: client.redirectUri,
+    code_verifier: verifier,
+  }, client.clientId, client.secret);
+  if (exchange.status !== 200 || !exchange.body.access_token) {
+    throw new Error(`Step-up authorization code exchange returned ${exchange.status}`);
+  }
+  const accessClaims = parseJwt(exchange.body.access_token).claims;
+  if (accessClaims.acr !== 'siper-phishing-resistant') {
+    throw new Error(`Step-up access token returned unexpected acr=${String(accessClaims.acr)}`);
+  }
+  if (!Number.isInteger(accessClaims.auth_time)) {
+    throw new Error('Step-up access token did not contain an integer auth_time');
+  }
+  return authenticationContext(accessClaims);
+}
+
 const callbackServer = createServer((req, res) => {
   const url = new URL(req.url, redirectUri);
   if (url.pathname !== '/callback' || !callbackWaiter) {
@@ -904,8 +955,9 @@ try {
   if (boundRealm.browserFlow !== stepUpFlowAlias || boundRealm.attributes?.['acr.loa.map'] !== '{"1":1,"siper-phishing-resistant":2}') {
     throw new Error('SIPER step-up realm binding or ACR-to-LoA mapping was not persisted');
   }
+  const stepUpContext = await authorizePhishingResistantStepUp(passkeyContext.page, humanA, 'synthetic-passkey-user');
   await passkeyContext.context.close();
-  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: { idToken: passkeyContext.idToken, accessToken: passkeyContext.accessToken } })}`);
+  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login and an OIDC step-up callback; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: { idToken: passkeyContext.idToken, accessToken: passkeyContext.accessToken }, stepUp: stepUpContext })}`);
 
   const summary = {
     result: 'PASS',
