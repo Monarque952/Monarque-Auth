@@ -3,6 +3,7 @@ import {
   Body,
   Headers,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -48,5 +49,33 @@ export class ApplicationsController {
     @Headers('x-correlation-id') correlationId?: string,
   ) {
     return this.applications.register(body, principal, idempotencyKey, correlationId);
+  }
+
+  @Post(':applicationId/approve')
+  @HttpCode(200)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  approve(
+    @Param('applicationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.transition(id, 'approve', body, principal, idempotencyKey, correlationId);
+  }
+
+  @Post(':applicationId/suspend')
+  @HttpCode(200)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  suspend(
+    @Param('applicationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.transition(id, 'suspend', body, principal, idempotencyKey, correlationId);
   }
 }

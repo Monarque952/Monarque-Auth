@@ -52,6 +52,13 @@ and included in the idempotency request hash, then discarded; the audit stores
 an event-specific reason code and environment without retaining user-authored
 text.
 
+`POST /control/api/v1/applications/{id}/approve` approves only a pending
+application. `/suspend` suspends an approved or active application. Both
+require the same critical scope, fresh step-up, reason body and idempotency
+key, and write their state change, operation, audit event and outbox event in
+one transaction. Activation remains unavailable until OAuth client lifecycle
+and provisioning checks are implemented.
+
 ## Access-token protection
 
 `AccessTokenVerifier` accepts only RS256 access tokens from the configured

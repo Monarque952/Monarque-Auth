@@ -96,6 +96,36 @@ test('application registration commits an audited idempotent operation and a min
       ConflictException,
     );
 
+    const approveRequest = { reason: 'Synthetic approval for CI test' };
+    const approveKey = `ci-approve-${randomUUID()}`;
+    const approved = await applications.transition(
+      created.id, 'approve', approveRequest, principal, approveKey, correlationId,
+    );
+    assert.equal(approved.status, 'approved');
+    assert.deepEqual(
+      await applications.transition(created.id, 'approve', approveRequest, principal, approveKey, correlationId),
+      approved,
+    );
+    const suspendRequest = { reason: 'Synthetic suspension for CI test' };
+    const suspended = await applications.transition(
+      created.id, 'suspend', suspendRequest, principal, `ci-suspend-${randomUUID()}`, correlationId,
+    );
+    assert.equal(suspended.status, 'suspended');
+    assert.deepEqual(
+      await applications.register(request, principal, idempotencyKey, correlationId),
+      created,
+    );
+    assert.deepEqual(
+      await applications.transition(created.id, 'approve', approveRequest, principal, approveKey, correlationId),
+      approved,
+    );
+    await assert.rejects(
+      applications.transition(
+        created.id, 'approve', approveRequest, principal, `ci-invalid-transition-${randomUUID()}`, correlationId,
+      ),
+      ConflictException,
+    );
+
     const events = await pool.query<{ audit_count: number; outbox_count: number; operation_count: number }>(
       `SELECT
          (SELECT count(*)::int FROM audit_event WHERE target_id = $1) AS audit_count,
@@ -103,7 +133,7 @@ test('application registration commits an audited idempotent operation and a min
          (SELECT count(*)::int FROM control_operation WHERE target_id = $1) AS operation_count`,
       [created.id],
     );
-    assert.deepEqual(events.rows[0], { audit_count: 1, outbox_count: 1, operation_count: 1 });
+    assert.deepEqual(events.rows[0], { audit_count: 3, outbox_count: 3, operation_count: 3 });
     const operation = await pool.query<{ id: string }>(
       "SELECT id FROM control_operation WHERE target_type = 'application' AND target_id = $1",
       [created.id],

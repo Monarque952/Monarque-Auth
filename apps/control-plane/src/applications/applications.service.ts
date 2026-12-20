@@ -25,6 +25,11 @@ interface ApplicationRow {
   version: number;
 }
 
+interface HistoricalApplicationRow extends ApplicationRow {
+  operation_type: string;
+  operation_version: number;
+}
+
 const APPLICATION_FIELDS = `id, slug, display_name, environment, status,
   access_policy, created_at, version`;
 
@@ -37,6 +42,7 @@ const ApplicationCreateSchema = z.object({
 }).strict();
 
 type ApplicationCreateRequest = z.infer<typeof ApplicationCreateSchema>;
+const ReasonRequestSchema = z.object({ reason: z.string().trim().min(8).max(500) }).strict();
 
 function digest(value: string): string {
   return createHash('sha256').update(value).digest('hex');
@@ -53,6 +59,40 @@ function present(row: ApplicationRow) {
     createdAt: row.created_at.toISOString(),
     version: row.version,
   };
+}
+
+function presentHistorical(row: HistoricalApplicationRow) {
+  const statusByOperation: Record<string, ApplicationRow['status']> = {
+    'application.register': 'pending_review',
+    'application.approve': 'approved',
+    'application.suspend': 'suspended',
+  };
+  const status = statusByOperation[row.operation_type];
+  if (!status || !Number.isInteger(row.operation_version) || row.operation_version < 1) {
+    throw new ServiceUnavailableException();
+  }
+  return { ...present(row), status, version: row.operation_version };
+}
+
+async function loadHistoricalApplication(client: PoolClient, operationId: string) {
+  const result = await client.query<HistoricalApplicationRow>(
+    `SELECT application.id, application.slug, application.display_name,
+            application.environment, application.status, application.access_policy,
+            application.created_at, application.version, operation.operation_type,
+            (SELECT count(*)::int
+             FROM control_operation AS ordered_operation
+             WHERE ordered_operation.target_type = 'application'
+               AND ordered_operation.target_id = application.id::text
+               AND (ordered_operation.created_at < operation.created_at OR
+                    (ordered_operation.created_at = operation.created_at AND ordered_operation.id <= operation.id)))
+              AS operation_version
+     FROM control_operation AS operation
+     JOIN application_registration AS application
+       ON application.id::text = operation.target_id
+     WHERE operation.id = $1::uuid AND operation.target_type = 'application'`,
+    [operationId],
+  );
+  return result.rows[0] ? presentHistorical(result.rows[0]) : null;
 }
 
 @Injectable()
@@ -113,9 +153,9 @@ export class ApplicationsService {
         const existing = await client.query<{
           request_hash: string;
           response_status: number | null;
-          target_id: string | null;
+          operation_id: string | null;
         }>(
-          `SELECT record.request_hash, record.response_status, operation.target_id
+          `SELECT record.request_hash, record.response_status, operation.id AS operation_id
            FROM idempotency_record AS record
            LEFT JOIN control_operation AS operation ON operation.id = record.operation_id
            WHERE record.actor_key_hash = $1 AND record.idempotency_key_hash = $2
@@ -126,16 +166,13 @@ export class ApplicationsService {
         if (!record || record.request_hash !== requestHash) {
           throw new ConflictException('Idempotency key was already used with a different request');
         }
-        if (record.response_status !== 201 || !record.target_id) {
+        if (record.response_status !== 201 || !record.operation_id) {
           throw new ServiceUnavailableException();
         }
-        const replay = await client.query<ApplicationRow>(
-          `SELECT ${APPLICATION_FIELDS} FROM application_registration WHERE id = $1::uuid`,
-          [record.target_id],
-        );
-        if (!replay.rows[0]) throw new ServiceUnavailableException();
+        const replay = await loadHistoricalApplication(client, record.operation_id);
+        if (!replay) throw new ServiceUnavailableException();
         await client.query('COMMIT');
-        return present(replay.rows[0]);
+        return replay;
       }
 
       const actorIdentity = await client.query<{ id: string }>(
@@ -197,6 +234,156 @@ export class ApplicationsService {
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
         throw new ConflictException('An application with this slug and environment already exists');
       }
+      throw new ServiceUnavailableException();
+    } finally {
+      client.release();
+    }
+  }
+
+  async transition(
+    applicationId: string,
+    action: 'approve' | 'suspend',
+    body: unknown,
+    actor: AuthenticatedPrincipal,
+    idempotencyKeyValue?: string,
+    correlationIdValue?: string,
+  ) {
+    const parsed = ReasonRequestSchema.safeParse(body);
+    if (!parsed.success) throw new UnprocessableEntityException('Invalid application transition');
+    if (typeof idempotencyKeyValue !== 'string' || !/^[\x21-\x7e]{16,128}$/.test(idempotencyKeyValue)) {
+      throw new BadRequestException('A valid Idempotency-Key header is required');
+    }
+    if (
+      correlationIdValue !== undefined &&
+      (correlationIdValue.length < 8 || correlationIdValue.length > 128 || /[\x00-\x1f\x7f]/.test(correlationIdValue))
+    ) {
+      throw new BadRequestException('Invalid X-Correlation-ID header');
+    }
+    if (!this.pool) throw new ServiceUnavailableException();
+
+    const actorKeyHash = digest(`${actor.issuer}\u0000${actor.subject}`);
+    const idempotencyKeyHash = digest(idempotencyKeyValue);
+    const requestHash = digest(JSON.stringify({ applicationId, action, reason: parsed.data.reason }));
+    const correlationId = correlationIdValue ?? randomUUID();
+    let client: PoolClient;
+    try {
+      client = await this.pool.connect();
+    } catch {
+      throw new ServiceUnavailableException();
+    }
+
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `DELETE FROM idempotency_record
+         WHERE actor_key_hash = $1 AND idempotency_key_hash = $2 AND expires_at <= now()`,
+        [actorKeyHash, idempotencyKeyHash],
+      );
+      const claimed = await client.query(
+        `INSERT INTO idempotency_record
+           (id, actor_key_hash, idempotency_key_hash, request_hash, expires_at)
+         VALUES ($1::uuid, $2, $3, $4, now() + interval '24 hours')
+         ON CONFLICT (actor_key_hash, idempotency_key_hash) DO NOTHING
+         RETURNING id`,
+        [randomUUID(), actorKeyHash, idempotencyKeyHash, requestHash],
+      );
+      if (claimed.rowCount !== 1) {
+        const existing = await client.query<{ request_hash: string; response_status: number | null; target_id: string | null; operation_id: string | null }>(
+          `SELECT record.request_hash, record.response_status, operation.target_id, operation.id AS operation_id
+           FROM idempotency_record AS record
+           LEFT JOIN control_operation AS operation ON operation.id = record.operation_id
+           WHERE record.actor_key_hash = $1 AND record.idempotency_key_hash = $2
+           FOR UPDATE OF record`,
+          [actorKeyHash, idempotencyKeyHash],
+        );
+        const record = existing.rows[0];
+        if (!record || record.request_hash !== requestHash) {
+          throw new ConflictException('Idempotency key was already used with a different request');
+        }
+        if (record.response_status !== 200 || record.target_id !== applicationId || !record.operation_id) {
+          throw new ServiceUnavailableException();
+        }
+        const replay = await loadHistoricalApplication(client, record.operation_id);
+        if (!replay) throw new ServiceUnavailableException();
+        await client.query('COMMIT');
+        return replay;
+      }
+
+      const actorIdentity = await client.query<{ id: string }>(
+        `SELECT identity.id
+         FROM external_subject AS subject_link
+         JOIN monarque_identity AS identity
+           ON identity.id = subject_link.monarque_identity_id
+         WHERE subject_link.issuer = $1 AND subject_link.subject = $2
+           AND subject_link.status = 'active' AND identity.status = 'active'
+         FOR SHARE OF identity`,
+        [actor.issuer, actor.subject],
+      );
+      const actorIdentityId = actorIdentity.rows[0]?.id;
+      if (!actorIdentityId) throw new ConflictException('Active control-plane identity is required');
+
+      const current = await client.query<ApplicationRow>(
+        `SELECT ${APPLICATION_FIELDS} FROM application_registration WHERE id = $1::uuid FOR UPDATE`,
+        [applicationId],
+      );
+      const application = current.rows[0];
+      if (!application) throw new NotFoundException();
+      const allowed = action === 'approve'
+        ? application.status === 'pending_review'
+        : application.status === 'approved' || application.status === 'active';
+      if (!allowed) throw new ConflictException('Application state does not allow this transition');
+
+      const nextStatus = action === 'approve' ? 'approved' : 'suspended';
+      const changed = await client.query<ApplicationRow>(
+        `UPDATE application_registration
+         SET status = $2,
+             approved_by = CASE WHEN $2 = 'approved' THEN $3::uuid ELSE approved_by END,
+             approved_at = CASE WHEN $2 = 'approved' THEN now() ELSE approved_at END,
+             version = version + 1,
+             updated_at = now()
+         WHERE id = $1::uuid
+         RETURNING ${APPLICATION_FIELDS}`,
+        [applicationId, nextStatus, actorIdentityId],
+      );
+      const operationId = randomUUID();
+      const eventType = action === 'approve' ? 'application.approved' : 'application.suspended';
+      await client.query(
+        `INSERT INTO control_operation
+           (id, operation_type, target_type, target_id, status, correlation_id,
+            created_by, completed_at)
+         VALUES ($1::uuid, $2, 'application', $3, 'succeeded', $4, $5::uuid, now())`,
+        [operationId, `application.${action}`, applicationId, correlationId, actorIdentityId],
+      );
+      await client.query(
+        `INSERT INTO audit_event
+           (id, event_type, actor_identity_id, target_type, target_id, outcome,
+            reason_code, correlation_id, safe_metadata)
+         VALUES ($1::uuid, $2, $3::uuid, 'application', $4, 'succeeded', $5, $6, $7::jsonb)`,
+        [randomUUID(), eventType, actorIdentityId, applicationId,
+          action === 'approve' ? 'application_approved' : 'application_suspended', correlationId,
+          JSON.stringify({ environment: application.environment })],
+      );
+      await client.query(
+        `INSERT INTO outbox_event
+           (id, operation_id, event_type, schema_version, payload_minimal, state)
+         VALUES ($1::uuid, $2::uuid, $3, 1, $4::jsonb, 'pending')`,
+        [randomUUID(), operationId, eventType, JSON.stringify({ applicationId, status: nextStatus })],
+      );
+      await client.query(
+        `UPDATE idempotency_record
+         SET response_status = 200, operation_id = $3::uuid
+         WHERE actor_key_hash = $1 AND idempotency_key_hash = $2`,
+        [actorKeyHash, idempotencyKeyHash, operationId],
+      );
+      await client.query('COMMIT');
+      return present(changed.rows[0]!);
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      if (
+        error instanceof ConflictException || error instanceof BadRequestException ||
+        error instanceof NotFoundException || error instanceof UnprocessableEntityException ||
+        error instanceof ServiceUnavailableException
+      ) throw error;
       throw new ServiceUnavailableException();
     } finally {
       client.release();
