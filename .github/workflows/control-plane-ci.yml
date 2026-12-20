@@ -1,0 +1,47 @@
+name: Auth control plane CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/control-plane/**'
+      - '.github/workflows/control-plane-ci.yml'
+      - '.gitignore'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/control-plane/**'
+      - '.github/workflows/control-plane-ci.yml'
+      - '.gitignore'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: control-plane-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Build, typecheck and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/control-plane/package-lock.json
+      - name: Install locked dependencies
+        working-directory: apps/control-plane
+        run: npm ci --ignore-scripts --no-audit
+      - name: Typecheck
+        working-directory: apps/control-plane
+        run: npm run typecheck
+      - name: Build and test health contract
+        working-directory: apps/control-plane
+        run: npm test

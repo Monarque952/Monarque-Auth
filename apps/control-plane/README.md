@@ -1,0 +1,30 @@
+# Monarque Auth control plane
+
+SIPER-first NestJS API. Keycloak remains the OIDC issuer; this service owns
+global identity mappings and coarse application grants. It must not store HR
+permissions or credentials.
+
+## Local development
+
+Requirements: Node.js 24.15+ and npm 11.
+
+```powershell
+npm ci
+Copy-Item .env.example .env
+npm run start:dev
+```
+
+The service binds to `127.0.0.1:3000` by default. With no local PostgreSQL
+connection configured, liveness returns `200 {"status":"ok"}` and readiness
+returns `503 {"status":"not_ready"}`. Do not point this development service
+at production credentials or data.
+
+## Verification
+
+```powershell
+npm run typecheck
+npm test
+```
+
+The health endpoints follow the G1 contract at
+`/control/api/v1/health/live` and `/control/api/v1/health/ready`.
