@@ -8,12 +8,16 @@
 |---|---|---|
 | G0 | PASS — cohérence documentaire réconciliée | README, docs 09/16 et index normatif synchronisés sur l'état observé |
 | G1 | APPROUVÉ — SIPER-first | Décision propriétaire du 19/12/2026; contrats OpenAPI/SQL candidats approuvés comme conception |
-| G2 | PASS — qualification technique limitée Keycloak 26.8.3 | CI #50599822458 et Specification CI #50599822464 sur `b239f797b6e4c34077d724b97c354eb0d892c9bc` |
+| G2 | PASS — qualification technique limitée Keycloak 26.8.3; step-up ACR 2 toujours NON QUALIFIÉ | CI G2 #50654072323; preuve limitée aux scénarios explicitement passants du rapport G2 |
 | G3 | PASS — étude documentaire Connect connue | `G3_REFERENCE_MONARQUE_CONNECT.md`; pas de migration et inventaire futur exigé avant toute transition |
 | G4 | BLOQUÉ | `G4_REGISTRE_PREUVES_ET_BLOCAGES.md`: capacité passée de 89 % à 67 % après suppression du cache BuildKit inutilisé; DNS Auth absent, hôte unique, restauration hPanel estimée à 2 h 46, coût complet/juridiction/restauration applicative non démontrés |
 | G5 | APPROUVÉ — portée limitée dev/CI | Décision propriétaire du 20/12/2026; aucune autorisation de production ni de contournement G4 |
 
 Le propriétaire a décidé le 20/12/2026 que le second hôte serait ajouté en mars 2027 et qu'aucun usage commercial n'est prévu avant qualification HA. Il autorise maintenant le code SIPER-first pour développement/CI isolés, synthétiques et non commerciaux. Cette décision n'accepte pas implicitement OPS-103, ne ferme pas G4 production et ne permet pas un déploiement sur le VPS mutualisé.
+
+## Avancement G5 observé
+
+Le control plane inclut actuellement la base NestJS, la vérification des access tokens de contrôle, des lectures protégées des identités et applications, ainsi que le garde-fou `StepUpGuard` pour un ACR SIPER dédié et un `auth_time` de cinq minutes maximum. La suite locale compte 27 tests passants et le typecheck passe au commit de travail observé. Le garde-fou n'est pas encore appliqué à une route de mutation et ne constitue pas une preuve que Keycloak a réellement exécuté un step-up résistant au phishing. G2 #50654072323 vérifie la baseline SIPER/OIDC, les clients, la rotation et la restauration; le callback OIDC ACR 2 n'est pas exercé dans ce run et reste `NOT_QUALIFIED` selon `docs/normatif-v1/g2/DECISION_G2_ET_RESTANTS.md`.
 
 ## Plan de développement autorisé sous le G5 limité
 

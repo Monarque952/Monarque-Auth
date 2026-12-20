@@ -44,6 +44,11 @@ stored migration checksum on later runs.
 Keycloak issuer and control-plane audience. It checks expiration, not-before,
 maximum token age, token type, subject and scopes. `AccessTokenGuard` also
 requires an active `(issuer, subject)` link to an active Monarque identity;
-`ScopeGuard` enforces route scopes. Protected controllers must attach both
-guards and declare their G1 scope explicitly. Production configuration requires
-an HTTPS issuer, `AUTH_CONTROL_AUDIENCE` and `DATABASE_URL`.
+`ScopeGuard` enforces route scopes. `StepUpGuard` is available for critical
+operations and requires ACR `siper-phishing-resistant` with `auth_time` no more
+than five minutes old (five-second future clock tolerance). Protected
+controllers must attach the relevant guards and declare their G1 policy
+explicitly. The G2 Keycloak callback for this ACR remains unqualified, and no
+mutation route uses this guard yet; it therefore fails closed until the issuer
+provides the required claims. Production configuration requires an HTTPS
+issuer, `AUTH_CONTROL_AUDIENCE` and `DATABASE_URL`.
