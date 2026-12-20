@@ -1,8 +1,10 @@
 # 08 — Décisions architecturales adoptées par délégation
 
-**Décision du propriétaire : 18 octobre 2026. Version du cadrage : 0.4.**  
-**Statut : [VALIDÉ — CHOIX D'ARCHITECTURE].** Le propriétaire a explicitement retenu Keycloak et délégué les arbitrages complémentaires. **Une décision d'architecture n'est pas une preuve de conformité, de capacité, de sécurité ou de disponibilité.**  
+**Décision du propriétaire : 18 octobre 2026. Version du cadrage : 0.4.**
+**Statut : [VALIDÉ — CHOIX D'ARCHITECTURE].** Le propriétaire a explicitement retenu Keycloak et délégué les arbitrages complémentaires. **Une décision d'architecture n'est pas une preuve de conformité, de capacité, de sécurité ou de disponibilité.**
 **Précédence :** en cas de contradiction, ce document prévaut sur les propositions et décisions [OUVERT] des documents 01–07 ; **excepté la règle chronologique du premier pilote G7, amendée par `docs/11_AMENDEMENT_G7_PILOTE_MIC.md` (31/10/2026)**. Toutes les autres décisions v0.4 restent applicables.
+
+**Amendements postérieurs :** `docs/17_PRIORITE_SIPER_PREMIER_CONSOMMATEUR.md` puis `docs/18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md` remplacent la priorité MIC comme premier consommateur et bornent la première livraison aux besoins SIPER. Les exigences d'architecture et de sécurité du présent document restent applicables ; G0–G5 ne sont pas levés.
 
 ## A. Architecture et propriété des données
 
@@ -60,11 +62,13 @@
 | OPS-105 | Départ **single-region, multi-hôtes, faible latence interne**, montée horizontale Keycloak/control plane, capacité décidée par benchmarks de login/refresh, monitoring p95/p99, saturation DB/cache et essais de panne. Multi-région actif-actif et features preview reportés. | Optimiser fiabilité et maintenabilité ; un cluster ne garantit pas des performances infinies. |
 | OPS-106 | Mise à niveau **épinglée et progressive**, images signées/vérifiées, matrices de compatibilité, essais de migration, rollback documenté ; configuration Keycloak minimisant les extensions internes. | Réduire le risque de rupture et de vulnérabilité lors des upgrades. |
 
-**Version de référence vérifiée au 18 octobre 2026 :** Keycloak **26.8.1** (correctifs de sécurité du 13 octobre 2026). Elle devient la **version candidate initiale à qualifier**, pas une preuve de déploiement ni une garantie que ce sera la version à installer à une date future. Les builds finaux choisiront une version corrigée et encore maintenue après vérification à leur date.
+**Version de référence historique vérifiée au 18 octobre 2026 :** Keycloak **26.8.1** (correctifs de sécurité du 13 octobre 2026). À la révision SIPER-first du 19/12/2026, le dossier G1 retient 26.8.3 comme version candidate à revalider en G2 puis avant G5; aucune version candidate n'est une preuve de déploiement ni une garantie que ce sera la version à installer ultérieurement.
 
 **Domaines, datacenter/région effective, budget, fournisseurs SMTP, conventions de stockage, volumes d'utilisateurs et capacité cible** : paramètres d'exécution dépendant d'informations réelles encore inconnues. Le cadre de décision est fixé, **aucune adresse DNS, contrat ou coût n'est inventé**. Pour les données personnelles transfrontalières et les mineurs, revue de conformité et validation de juridiction obligatoires avant traitement réel.
 
 ## F. Délimitation V1 et intégration des produits
+
+**Portée actuelle :** lire cette section avec les amendements SIPER-first des documents 17–18. Les catégories génériques décrites ici ne sont pas toutes des critères de la première livraison SIPER.
 
 1. **Inclus V1** : OIDC/OAuth et SSO, comptes/email, password/passkeys, MFA/step-up, authentification fédérée entreprise (OIDC et SAML avec scénarios de référence), registre des applications, administration, audit, récupération/suspension/sessions, API de gestion, clients de référence Web, Android, desktop et M2M ; iOS : validation E2E sur appareil ou environnement de test représentatif obligatoire avant de revendiquer la plateforme comme supportée par la V1 ; à défaut, couverture non vérifiée explicitement signalée et livraison de cette catégorie reportée.
 2. **Reportés V1+** : SMS OTP, connexion sociale Google/Apple, annuaire d'organisations métier central, migration massive de projets existants, enrichissements d'agent IA, multi-région actif-actif, portail partenaire libre-service, SCIM exposé publiquement sans justification.
@@ -83,7 +87,7 @@
 **Source de décision : approbation explicite du propriétaire dans le projet MonarQue Investment Circle.**
 
 1. `docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md` fixe le contrat OIDC/API First de MIC : Axum headless et Leptos BFF Rust indépendant, sans fournisseur de mots de passe MIC.
-2. `docs/11_AMENDEMENT_G7_PILOTE_MIC.md` désigne MIC **premier pilote réel G7**, après qualification G6. Remplace toute phrase exigeant que le premier pilote soit créé après Auth V1. Le dépôt MIC existant ne constitue ni pilote réalisé ni test G6.
+2. `docs/11_AMENDEMENT_G7_PILOTE_MIC.md` avait désigné MIC comme **premier pilote réel G7**, après qualification G6. Cette priorité a été remplacée par les décisions 17–18, qui désignent SIPER. L'amendement chronologique reste valable pour l'intégration MIC ultérieure ; le dépôt MIC existant ne constitue ni pilote réalisé ni test G6.
 3. **Reste inchangé** : moteur Keycloak sans fork, control plane NestJS/TypeScript, PostgreSQL séparés, sujets et identité globale, protocoles PKCE, politique de sécurité, service multi-app, politique OPS-102/103, cahier complet et G0–G5 avant code Auth.
 4. **Limite de responsabilité** : Monarque Auth gère identité/SSO, MIC gère rôles métier OWNER/DG/MEMBER, invitations, documents et autorisations; aucun `realm-admin` accordé à OWNER MIC.
 5. Les valeurs de versions moteur, capacités et certificats de sécurité sont à vérifier au moment de l'implémentation; aucune caractéristique prévue n'est « qualifiée » sans preuve.
@@ -96,7 +100,7 @@
 - **Administration :** propriétaire seul administrateur central normal; récupération forte hors-bande, sans bypass MFA par email seul.
 - **Infrastructure :** VPS Hostinger KVM2 Debian partagé avec sites du groupe et HappiGuest, aucun nouveau serveur payé avant mars 2027, budget marginal <100 USD/mois; domaine `auth.monarquegrp.com`, SMTP Hostinger Mail. L'état du VPS, DNS et délivrabilité sont à mesurer.
 - **Risque de disponibilité :** OPS-102 est toujours normative et non satisfaite sur mono-hôte. Toute exception temporaire nécessite une nouvelle décision explicite; objectifs OPS-103 non mesurés.
-- **Fédération :** OIDC/SAML de référence testés, connexions de fournisseurs d'entreprise réels sur demande validée.
+- **Fédération :** reportée pour le premier parcours SIPER; tests de référence seulement après décision de portée.
 - **Support vérifié :** Android et Windows/Linux disponibles pour tests ; iOS reste non validé sans environnement représentatif.
-- **Planning :** Auth V1 visée avant le 31 janvier 2027, mais G1–G6 ne sont pas levés et l'échéance n'est pas garantie. MIC ne commence qu'après Auth G6.
+- **Planning :** l'ancienne cible du 31 janvier 2027 est remplacée comme urgence par le périmètre SIPER-first (décision 18); aucun nouvel échéancier n'est fixé avant G1–G4. MIC ne commence qu'après validation du parcours SIPER selon les gates séquentiels.
 - **Références normatives :** `docs/14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md`, `docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md`, `docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md`, et [cahier 00–27](normatif-v1/README.md).

@@ -10,6 +10,8 @@ Monarque Auth sera d'abord développé et utilisé avec SIPER, le service de ges
 
 Cette décision remplace la priorité pratique précédemment donnée à MonarQue Investment Circle comme premier consommateur. Investment Circle et les autres produits seront intégrés après la qualification de la V1 Auth et après la validation du contrat SIPER–Auth.
 
+Le recentrage de la première livraison Auth aux besoins SIPER est précisé dans [`docs/18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md`](18_PRIORITE_SIPER_ET_PERIMETRE_INITIAL_AUTH.md). Les deux décisions doivent se lire ensemble : SIPER est premier consommateur et la portée initiale Auth est SIPER-first ; G0–G5 restent requis.
+
 ## Pourquoi SIPER
 
 - SIPER est un service autonome et son périmètre d'identité est limité.

@@ -1,7 +1,7 @@
 # 12 — Ratification de la stack Monarque Auth
 
-**Date : 31 octobre 2026**  
-**Statut : [VALIDÉ — CHOIX D'ARCHITECTURE]**  
+**Date : 31 octobre 2026**
+**Statut : [VALIDÉ — CHOIX D'ARCHITECTURE]**
 **Autorité : confirmation explicite du propriétaire du projet.**
 
 ## Décision définitive
@@ -22,14 +22,14 @@
 1. Compléter et approuver les spécifications normatives 00–27 et les gates G0–G5 **avant code Auth**, conformément à `AGENTS.md`.
 2. Qualifier Keycloak, sa version corrigée, les configurations, la sécurité, les clients OIDC et l'exploitation avec preuves reproductibles.
 3. Respecter les objectifs de haute disponibilité de la production multi-app définis par OPS-102/103, sous réserve de mesures et d'arbitrage documenté.
-4. Qualifier Auth V1 en G6 indépendamment de MIC ; lancer ensuite le pilote réel MIC en G7, selon l'amendement `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`.
+4. Qualifier en G6 la livraison Auth centrée SIPER, puis réaliser le premier pilote réel SIPER en G7 ; MIC vient ensuite selon les décisions postérieures `docs/17` et `docs/18`.
 5. Les vérifications de conformité applicables demeurent distinctes de la ratification technique.
 
 ## Hiérarchie et références
 - `docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md` : ARCH-001 à ARCH-004, ARCH-005, PROTO, SEC, OPS.
 - `docs/09_CRITERES_DE_QUALIFICATION_V1.md` : gates et critères de preuve.
 - `docs/10_INTEGRATION_MONARQUE_INVESTMENT_CIRCLE.md` : contrat inter-projets.
-- `docs/11_AMENDEMENT_G7_PILOTE_MIC.md` : premier pilote réel.
+- `docs/11_AMENDEMENT_G7_PILOTE_MIC.md` : amendement historique MIC, priorité remplacée par `docs/17` et `docs/18`.
 - Dépôt MIC : https://github.com/jupi-z/MonarQue-Investment-Circle-
 
 **La présente ratification n'autorise pas à marquer un service IMPLEMENTED, VERIFIED ou PRODUCTION_APPROVED sans preuves.**

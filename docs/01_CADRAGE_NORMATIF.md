@@ -1,7 +1,7 @@
 # 01 — Cadrage normatif Monarque Auth
 
-**Version :** 0.4 — 18/10/2026  
-**Nature :** base de spécification ; non approuvée pour exécution.  
+**Version :** 0.4 — 18/10/2026
+**Nature :** base de spécification ; non approuvée pour exécution.
 **Objectif :** construire un service IAM / fournisseur d'identité indépendant, sous contrôle de Monarque Group / LTEX, consommable par applications internes et partenaires autorisés.
 
 ## A. Décisions confirmées (registre ADR)
@@ -21,7 +21,7 @@
 | ADR-011 | Console administrative complète pour le périmètre fonctionnel V1, résilience progressive, sécurité/confidentialité/fiabilité non négociables. | [VALIDÉ] | Pas de promesse de zéro panne ; objectifs RPO/RTO/SLO non fixés. |
 | ADR-012 | Première livraison = documents de spécification, pas du code. | [VALIDÉ] | La réalisation ne commence qu'après revue et approbation explicites. |
 | ADR-013 | Chaque nouvelle application autorisée **DOIT intégrer Monarque Auth nativement** dès sa première version nécessitant une identité, sans créer un second fournisseur d’identité local. | [VALIDÉ] | Les données et permissions métiers restent locales ; mode anonyme autorisé si décidé explicitement. |
-| ADR-014 | **Premier pilote réel G7 : MonarQue Investment Circle**, application greenfield dont le dépôt peut précéder Auth V1 ; pilote effectif **après qualification G6**. | [AMENDÉ ET VALIDÉ LE 31/10/2026] | Remplace uniquement la règle chronologique antérieure ; voir `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`. |
+| ADR-014 | **Priorité pilote initiale MIC, remplacée par SIPER** selon les décisions 17–18 : G6 Auth centrée SIPER, puis pilote réel SIPER G7 ; MIC ultérieur. | [AMENDEMENT HISTORIQUE DU 31/10/2026, PRIORITÉ REMPLACÉE LE 18–19/12/2026] | `docs/11` conserve l'historique ; la priorité actuelle est dans `docs/17` et `docs/18`. |
 | ADR-015 | Les recommandations architecturales précédentes sont acceptées comme **direction de conception**. | [VALIDÉ] | Elles ne valent pas acceptation tacite d’un choix de moteur, d’une valeur SLO, d’une politique de rétention ni d’une topologie non vérifiée. |
 
 ## B. Frontières de responsabilité — règle fondamentale
@@ -142,7 +142,7 @@ Aucune question ouverte de classe critique n'est autorisée à être « résolue
 
 **[VALIDÉ]** L'application conserve ses tables métier, son utilisateur-projection local si nécessaire, ses organisations, profils, droits et ses propres sessions de présentation ; celles-ci ne sont pas un second service d'identité globale.
 
-**[VALIDÉ]** Monarque Connect demeure un scénario d'étude préalable de compatibilité/migration et n'est pas désigné comme premier pilote réel. **MonarQue Investment Circle** est désigné pilote réel G7 après qualification G6 de Monarque Auth, par amendement explicite du 31/10/2026. THYSLO n'est pas sélectionné comme ce pilote.
+**[HISTORIQUE MIS À JOUR]** Monarque Connect demeure un scénario d'étude préalable de compatibilité/migration et n'est pas désigné comme premier pilote réel. La décision initiale de pilote MIC a été remplacée le 18–19/12/2026 : SIPER est premier consommateur réel après qualification G6 centrée SIPER ; MIC vient ensuite. THYSLO n'est pas le pilote initial.
 
 **[PROPOSÉ, direction acceptée]** Un contrat d'intégration commun `issuer + subject → app_local_principal`, un registre de clients par environnement, et une certification technique par profil Web, Android, iOS, desktop, machine-à-machine ; les détails des mécanismes restent à ratifier dans la spécification complète.
 

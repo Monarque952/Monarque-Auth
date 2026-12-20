@@ -1,14 +1,14 @@
 # Chapitre 27 — ADR, risques et décisions ouvertes
 
 ## Convention et périmètre
-**Statut : PROJET NORMATIF À APPROUVER EN G1 — 31/10/2026.** Les décisions sources demeurent adoptées, les détails proposés sont à approuver; aucune preuve de code, POC, benchmark ou gate acquise.
-**Frontière Full API** : Keycloak gère l'IAM, control plane NestJS/TypeScript fournit API autonome, deux bases PostgreSQL séparées; console Next.js client facultatif. Pas de code avant G5. Infrastructure initiale Hostinger Debian KVM2 partagée, dépenses additionnelles <100 USD/mois, pas de nouveau serveur avant mars 2027; objectif V1 avant 31/01/2027 non garanti.
+- **NORMATIF — BASELINE SIPER-FIRST APPROUVÉE EN G1 PAR LE PROPRIÉTAIRE LE 19/12/2026.** Les exigences d'extension hors portée SIPER restent proposées ou reportées selon la décision 18. Aucun test, déploiement, conformité ni gate technique n'est présumé réussi.
+**Frontière Full API** : Keycloak gère l'IAM, control plane NestJS/TypeScript fournit API autonome, deux bases PostgreSQL séparées; console Next.js client facultatif. Pas de code avant G5. Infrastructure initiale Hostinger Debian KVM2 partagée, dépenses additionnelles <100 USD/mois, pas de nouveau serveur avant mars 2027; ancienne cible du 31/01/2027 remplacée comme urgence par le périmètre SIPER-first; échéance non définie.
 
 ## Exigences spécifiques
 - **ADR-201** — Décisions ADOPTÉES : ARCH-001/002 Keycloak/NestJS, deux DB, UUID global, pairwise, MFA/passkey, OIDC/PKCE, full API sans console, FR/EN, inscription app, admin unique, mail Hostinger et séquentialité Auth→MIC.
-- **ADR-202** — Décisions FACTUELLES : nombre de comptes inconnu, Android et Windows/Linux disponibles, KVM2 Debian partagé, pas d'autre serveur payé avant mars 2027, budget marginal <100 USD, date cible 31/01/2027.
+- **ADR-202** — Décisions FACTUELLES : nombre de comptes inconnu, Android et Windows/Linux disponibles, KVM2 Debian partagé, pas d'autre serveur payé avant mars 2027, budget marginal <100 USD. L'ancienne date cible 31/01/2027 a été remplacée comme urgence par la décision SIPER-first du 19/12/2026.
 - **ADR-203** — Risques OUVERTS : OPS-102 non conforme sur mono-hôte, OPS-103 non démontré, ressources restantes KVM2 non auditées, coût backup non chiffré, DNS/TLS/mail non testés, absence de test iOS, cahier/procédure recovery admin à approuver.
-- **ADR-204** — Choix PROPOSÉS à ratifier G1 : limites API, modèle états détaillés, schéma PostgreSQL final, tests d'intégration et alertes, plan POC/phase de recette; aucun résultat POC présumé.
+- **ADR-204** — Baseline SIPER-first API et modèle de données approuvés en G1 via les contrats OpenAPI/SQL. Restent à produire/figer en G2–G6 : preuve Keycloak des scopes/grants et client_credentials, détail des essais d'intégration et alertes opérationnelles; aucune preuve POC n'est présumée.
 - **ADR-205** — Exception éventuelle OPS-102: propriétaire doit approuver explicitement le périmètre, les conséquences, la date de revue, plan de sortie et responsable. Accepter un budget ne constitue PAS cette approbation.
 - **ADR-206** — Tout changement sensible passe par ADR nouvelle et traçabilité vers exigence/test/commit. Ne pas transformer un risque en accepté sans décision explicite.
 

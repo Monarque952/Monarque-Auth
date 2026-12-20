@@ -2,8 +2,8 @@
 
 > **Amendement ultérieur :** le document 17 désigne SIPER comme premier consommateur de Monarque Auth. Les passages donnant à MIC la priorité de pilote sont remplacés par cet amendement.
 
-**Date : 31 octobre 2026**  
-**Statut : DÉCISION DU PROPRIÉTAIRE — adoptée**  
+**Date : 31 octobre 2026**
+**Statut : DÉCISION DU PROPRIÉTAIRE — adoptée**
 **Organisation réelle : un seul développeur, assisté de Codex.**
 
 ## Arbitrage
@@ -24,17 +24,19 @@
 - Exécuter et documenter les gates G0–G4 (y compris POC Keycloak) **sans déclarer acquise une preuve non produite**.
 - Obtenir le feu vert explicite G5 conformément à `AGENTS.md` avant d'implémenter du code applicatif.
 
-### Phase B — Construction de la V1 complète Monarque Auth
+### Phase B — Première livraison Monarque Auth SIPER-first
 - Moteur IAM **Keycloak** adopté, control plane **TypeScript/NestJS** séparé et base PostgreSQL dédiée.
-- Clients/tests de référence Web, Android/iOS, desktop, M2M pour les fonctionnalités revendiquées en V1.
-- Implémenter comptes globaux, passkeys/MFA, SSO, récupération, gouvernance, délégations, fédération, audits, maintenance et API d'intégration.
+- Clients/tests de référence correspondant au client SIPER réellement retenu; aucun support natif, desktop ou M2M n'est présumé.
+- Implémenter les comptes globaux, facteurs/récupération nécessaires, SSO OIDC, gouvernance SIPER, audit, maintenance et API Full nécessaires au contrat approuvé. Délégations génériques et fédération attendent une décision de portée ultérieure.
 - Tester la sécurité, l'infrastructure, sauvegarde/restauration, résilience et dégradation ; mesurer les objectifs d'exploitation.
-- **G6** : qualification technique avec preuves de test indépendantes de MIC. Pas d'affirmation de « V1 prête » sans satisfaction des critères.
+- **G6** : qualification technique avec preuves de test SIPER-first indépendantes du déploiement réel SIPER. Pas d'affirmation de « prêt pour le pilote » sans satisfaction des critères.
+
+Les fonctions et intégrations universelles non nécessaires au premier parcours SIPER constituent une extension ultérieure; elles ne sont pas une condition de cette livraison initiale.
 
 ### Phase C — Investment Circle, après G6 Auth
 - Débloquer les issues de développement MIC **seulement après** clôture validée des prérequis Auth et disponibilité du contrat OIDC de référence.
 - Construire `mic-api` Rust/Axum headless, `mic-worker` et `mic-web` Leptos BFF indépendants, comme déjà architecturés.
-- Réaliser les tests complets MIC, puis **G7** comme premier pilote applicatif réel (après G6 Auth). G7 ne remplace aucun contrôle Auth.
+- Le séquencement MIC initial a été remplacé par les décisions 17–18 : SIPER devient le premier pilote réel G7 après G6 ; MIC est reporté jusqu'à validation du parcours SIPER.
 - Le choix des technologies ne change pas : **Keycloak + NestJS/TypeScript pour Auth ; Rust pour MIC**.
 
 ## Discipline de travail avec Codex
@@ -46,6 +48,6 @@
 
 ## Relations entre décisions
 - Le nouvel ordre **remplace** toutes les recommandations précédentes de développement *en parallèle*.
-- Il ne change pas ADR Auth ARCH-001/002, la ratification `docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md`, les gates G0–G7 ni la nomination de MIC comme pilote G7.
+- Il ne change pas ADR Auth ARCH-001/002 ni la ratification `docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md`. La nomination de MIC comme premier pilote G7 a depuis été remplacée par les décisions 17–18.
 - Il ne change pas les ADR MIC 017–020 ; seul le **calendrier d'exécution** est modifié.
 - Les enjeux réglementaires sont suivis séparément de l'ingénierie ; cette feuille de route ne certifie pas un déploiement légal.

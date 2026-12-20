@@ -48,7 +48,7 @@ Permettre au portail **MonarQue Investment Circle (MIC)**, V1 complète sans MVP
 ## Exigences de test G6 puis G7
 **G6 — Auth avant pilote réel MIC :** installer/qualifier moteur et control plane, issuer/discovery, JWKS et rotation, pairwise, email verified, invitations/inscription, MFA, récupérations, fédération, M2M, logout, révocation, sauvegardes et clients de référence **autres que MIC**; contrôle de sécurité et disponibilité documenté.
 
-**G7 — MIC comme premier pilote réel** (amendement du 31/10/2026) : tests bout en bout MIC + Auth, identités réelles seulement après décisions de lancement et tests de sécurité applicables :
+**Intégration ultérieure MIC** (la priorité MIC comme premier pilote G7 du 31/10/2026 a été remplacée par les décisions 17–18) : tests bout en bout MIC + Auth, identités réelles seulement après le pilote SIPER, décisions de lancement et tests de sécurité applicables :
 - Même personne a compte Auth valide mais aucun droit MIC => refus.
 - `(iss,sub)` lié au mauvais utilisateur / email identique => refuser, jamais fusionner.
 - OWNER MIC n'obtient pas `realm-admin`, ni accès à une autre application.
@@ -59,7 +59,7 @@ Permettre au portail **MonarQue Investment Circle (MIC)**, V1 complète sans MVP
 
 ## Séquencement validé pour un développeur unique
 
-**Monarque Auth d'abord, Investment Circle ensuite.** Aucun code MIC ne sera développé en parallèle de la V1 Auth. La description de l'intégration MIC est un **contrat de référence** pendant la conception/qualification Auth G0–G6 ; elle ne commande pas de démarrer le dépôt Rust. Après G6 qualifié, développement MIC, puis pilote G7. Référence : `docs/13_PRIORITE_SEQUENTIELLE_MONARQUE_AUTH_AVANT_MIC.md`.
+**Monarque Auth d'abord, SIPER comme premier consommateur, Investment Circle ensuite.** Aucun code MIC ne sera développé en parallèle de la livraison Auth centrée SIPER. La description MIC reste un **contrat de référence** ; elle ne commande pas de démarrer le dépôt Rust. Après G6, le pilote réel SIPER est exécuté selon les décisions 17–18 ; MIC est reporté après validation de ce parcours.
 
 ## Gouvernance de réalisation
 - **Aucun code Auth autorisé avant G5** selon `AGENTS.md`; la décision utilisateur approuve l'**intégration**, pas la réussite des tests G0–G4.

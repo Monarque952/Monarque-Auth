@@ -1,14 +1,14 @@
 # 07 — Intégration native des nouvelles applications et premier pilote post-V1
 
-**Version :** 0.3 — 18/10/2026  
-**Statut :** décisions stratégiques validées ; détails techniques à approuver dans le cahier normatif.  
+**Version :** 0.3 — 18/10/2026
+**Statut :** décisions stratégiques validées ; détails techniques à approuver dans le cahier normatif.
 **Objet :** assurer l'intégration à Monarque Auth dès la conception des futurs produits, et distinguer la qualification intrinsèque de la V1 du pilote applicatif ultérieur.
 
 ## A. Décisions confirmées
 
 - **GF-DEC-01 [VALIDÉ] :** les nouvelles applications nécessitant une identité s'intègrent nativement à Monarque Auth. Elles ne développent pas leur propre moteur de mots de passe ni de SSO global.
 - **GF-DEC-02 [VALIDÉ] :** toute application reste propriétaire de son domaine métier, notamment organisations, droits fins et profils contextuels.
-- **GF-DEC-03 [AMENDÉ LE 31/10/2026] :** le premier pilote applicatif réel G7 sera **MonarQue Investment Circle** (backend Rust API First + Leptos BFF). Son dépôt existe avant Auth V1 : la condition de création du projet après la V1 Auth est **supprimée pour ce pilote**. L'intégration réelle doit néanmoins **attendre la qualification G6 complète**. Voir `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`.
+- **GF-DEC-03 [HISTORIQUE, PRIORITÉ REMPLACÉE] :** l'amendement du 31/10/2026 avait désigné MIC comme premier pilote G7. Les décisions 17–18 du 18–19/12/2026 désignent désormais SIPER comme premier consommateur réel après G6 et bornent la première livraison Auth à SIPER. MIC vient après validation du parcours SIPER.
 - **GF-DEC-04 [VALIDÉ] :** Monarque Connect demeure le premier cas d'étude de compatibilité/migration, **pas** le pilote réel imposé.
 - **GF-DEC-05 [VALIDÉ] :** THYSLO est un cas concret de conception future, mais ne devient pas de facto le pilote choisi.
 
@@ -45,7 +45,7 @@ Exemple de liaison conceptuelle : `monarque_subject → thyslo_adult_user → th
 
 **Deux jalons distincts DOIVENT être formalisés :**
 
-**G6 — Monarque Auth V1 qualifiée techniquement AVANT le premier pilote réel :**
+**G6 — Livraison Monarque Auth centrée SIPER qualifiée techniquement AVANT le premier pilote réel :**
 - Tests de protocoles OIDC/OAuth, découverte, clés, audiences, PKCE, protection des flux et erreurs.
 - Clients de référence et harnais E2E pour les catégories d'intégration promises ; parcours inscription email vérifié, login, SSO compatible, récupération, passkeys, MFA, fédération et M2M selon périmètre V1 approuvé.
 - Tests d'abus, non-escalade, isolation des applications et partenaires, sessions, révocation, résistance aux pannes, sauvegarde et restauration.
@@ -95,5 +95,5 @@ Le contrat technique contraignant des nouveaux clients est arrêté dans `08_DEC
 - `jupi-z/MonarQue-Investment-Circle-` : API métier Axum Rust autonome sans UI, Web Leptos BFF distinct; Auth consommé par OIDC, pas de moteur credential local.
 - `jupi-z/Monarque-Auth` : moteur Keycloak et control plane, identités globales, email vérifié, passkeys/MFA et SSO; aucune permission document/projet MIC.
 - La liaison `(issuer,subject)` → identifiant MIC est effectuée après invitation valide et vérification; l'email n'est pas un identifiant immuable.
-- L'intégration MIC est le pilote **G7**, et non un substitut aux clients de référence de qualification **G6**.
+- Le contrat MIC reste une référence d'intégration ultérieure ; le pilote **G7** initial est SIPER selon `docs/17` et `docs/18`, et non un substitut aux clients de référence de qualification **G6**.
 - L'ancienne condition chronologique « application créée après V1 Auth » est remplacée explicitement par `docs/11_AMENDEMENT_G7_PILOTE_MIC.md`.
