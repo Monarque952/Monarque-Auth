@@ -38,6 +38,15 @@ is `null` because the approved baseline stores no display profile. To initialize
 migration runner applies the G1 schema baseline transactionally and checks the
 stored migration checksum on later runs.
 
+`POST /control/api/v1/applications` requires `auth:control:critical`, fresh
+step-up, and an `Idempotency-Key`. It creates only a `pending_review` record;
+the application, operation, audit event, outbox event, and idempotency result
+commit together. Replays return the original application, while reuse of a key
+with a different body returns `409`. The free-form request reason is validated
+and included in the idempotency request hash, then discarded; the audit stores
+an event-specific reason code and environment without retaining user-authored
+text.
+
 ## Access-token protection
 
 `AccessTokenVerifier` accepts only RS256 access tokens from the configured
