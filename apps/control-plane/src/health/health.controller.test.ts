@@ -28,3 +28,9 @@ test('readiness fails closed when the database is not configured', async () => {
   assert.equal(response.statusCode, 503);
   assert.deepEqual(response.json(), { status: 'not_ready' });
 });
+
+test('application reads require a bearer token before accessing the database', async () => {
+  const response = await app.inject({ method: 'GET', url: '/control/api/v1/applications' });
+
+  assert.equal(response.statusCode, 401);
+});
