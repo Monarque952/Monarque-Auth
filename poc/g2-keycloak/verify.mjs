@@ -442,7 +442,6 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     throw new Error(`Passkey login did not finish: ${body}`);
   }
   callbackWaiter = undefined;
-  await context.close();
   if (loginParams.get('error') || loginParams.get('state') !== loginState || !loginParams.get('code')) {
     throw new Error('Passkey login did not return a valid OIDC callback');
   }
@@ -465,7 +464,63 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
     accessToken: {
       ...authenticationContext(accessClaims),
     },
+    context,
+    page,
   };
+}
+
+async function verifySiperStepUp(client, username, previousContext) {
+  if (!previousContext.authTime || previousContext.acr === 'siper-phishing-resistant') {
+    throw new Error('Step-up needs a prior lower-assurance authentication context');
+  }
+  const verifier = randomSecret();
+  const state = randomSecret();
+  const nonce = randomSecret();
+  const url = new URL(`${base}/realms/${realm}/protocol/openid-connect/auth`);
+  for (const [key, value] of Object.entries({
+    client_id: client.clientId,
+    response_type: 'code',
+    redirect_uri: client.redirectUri,
+    scope: 'openid profile email siper:access',
+    state,
+    nonce,
+    claims: JSON.stringify({ id_token: { acr: { essential: true, values: ['siper-phishing-resistant'] } } }),
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  })) url.searchParams.set(key, value);
+  const callback = waitForCallback(20000);
+  await previousContext.page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
+  if (await previousContext.page.locator('#username').count()) {
+    await previousContext.page.locator('#username').fill(username);
+    const passkeyButton = previousContext.page.getByText(/sign in with passkey/i).first();
+    if (!(await passkeyButton.count())) throw new Error('Step-up request did not offer the registered passkey');
+    await passkeyButton.click();
+  }
+  let params;
+  try { params = await callback; } catch {
+    callbackWaiter = undefined;
+    const body = (await previousContext.page.locator('body').innerText()).slice(0, 500);
+    throw new Error(`SIPER step-up did not finish: ${body}`);
+  }
+  callbackWaiter = undefined;
+  if (params.get('error') || params.get('state') !== state || !params.get('code')) {
+    throw new Error('SIPER step-up authorization did not return a valid callback');
+  }
+  const tokens = await tokenPost({
+    grant_type: 'authorization_code',
+    code: params.get('code'),
+    redirect_uri: client.redirectUri,
+    code_verifier: verifier,
+  }, client.clientId, client.secret);
+  if (tokens.status !== 200) throw new Error(`SIPER step-up code exchange returned ${tokens.status}`);
+  await verifyIdToken(tokens.body.id_token, client.clientId, nonce);
+  const claims = await verifyAccessToken(tokens.body.access_token, client.clientId, 'siper:access');
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    claims.acr !== 'siper-phishing-resistant' || typeof claims.auth_time !== 'number' ||
+    claims.auth_time < previousContext.authTime || claims.auth_time > now + 30 || now - claims.auth_time > 300
+  ) throw new Error('SIPER step-up token lacks the required ACR or fresh authentication time');
+  return authenticationContext(claims);
 }
 
 const callbackServer = createServer((req, res) => {
@@ -544,6 +599,66 @@ try {
   }
   const browserFlowStructure = await describeFlow(browserFlow.alias);
   console.log(`G2_BROWSER_FLOW_STRUCTURE=${JSON.stringify(browserFlowStructure)}`);
+
+  const stepUpFlowAlias = 'siper-browser-step-up';
+  await admin(`/realms/${realm}/authentication/flows/${browserFlow.alias}/copy`, {
+    method: 'POST',
+    body: { newName: stepUpFlowAlias },
+  }, [201]);
+  const stepUpFlows = await admin(`/realms/${realm}/authentication/flows`);
+  const stepUpRoot = stepUpFlows.find((flow) => flow.alias === stepUpFlowAlias);
+  if (!stepUpRoot) throw new Error('Could not resolve the isolated SIPER step-up browser flow');
+  const stepUpRootChildren = await admin(`/realms/${realm}/authentication/flows/${stepUpFlowAlias}/executions`);
+  const formsExecution = stepUpRootChildren.find((execution) => execution.authenticationFlow && execution.displayName === 'forms');
+  if (!formsExecution) throw new Error('Could not resolve the forms sub-flow in the copied browser flow');
+  const formsFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsExecution.flowId)}`);
+  const stepUpSubflowAlias = 'SIPER phishing-resistant step-up';
+  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.alias)}/executions/flow`, {
+    method: 'POST',
+    body: { alias: stepUpSubflowAlias, type: 'basic', description: 'Synthetic G2 LoA2 passkey step-up' },
+  }, [201]);
+  const formsExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.alias)}/executions`);
+  const stepUpExecution = formsExecutions.find((execution) => execution.authenticationFlow && execution.displayName === stepUpSubflowAlias);
+  if (!stepUpExecution) throw new Error('Could not resolve the new SIPER step-up sub-flow');
+  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlow.alias)}/executions`, {
+    method: 'PUT',
+    body: { ...stepUpExecution, requirement: 'CONDITIONAL' },
+  }, [204]);
+  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(stepUpSubflowAlias)}/executions/execution`, {
+    method: 'POST',
+    body: { provider: 'conditional-level-of-authentication' },
+  }, [201]);
+  await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(stepUpSubflowAlias)}/executions/execution`, {
+    method: 'POST',
+    body: { provider: 'webauthn-authenticator-passwordless' },
+  }, [201]);
+  const stepUpExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(stepUpSubflowAlias)}/executions`);
+  const loaCondition = stepUpExecutions.find((execution) => execution.providerId === 'conditional-level-of-authentication');
+  const passwordlessExecution = stepUpExecutions.find((execution) => execution.providerId === 'webauthn-authenticator-passwordless');
+  if (!loaCondition?.id || !passwordlessExecution?.id) throw new Error('Could not resolve LoA condition or passkey execution');
+  for (const execution of [loaCondition, passwordlessExecution]) {
+    await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(stepUpSubflowAlias)}/executions`, {
+      method: 'PUT',
+      body: { ...execution, requirement: 'REQUIRED' },
+    }, [204]);
+  }
+  await admin(`/realms/${realm}/authentication/executions/${loaCondition.id}/config`, {
+    method: 'POST',
+    body: { alias: 'SIPER LoA2 passkey', config: { 'loa-condition-level': '2', 'loa-max-age': '0' } },
+  }, [201]);
+  const stepUpRealmRepresentation = await admin(`/realms/${realm}`);
+  await admin(`/realms/${realm}`, {
+    method: 'PUT',
+    body: {
+      ...stepUpRealmRepresentation,
+      browserFlow: stepUpFlowAlias,
+      attributes: { ...stepUpRealmRepresentation.attributes, 'acr.loa.map': '{"siper-phishing-resistant":2}' },
+    },
+  }, [204]);
+  const configuredRealm = await admin(`/realms/${realm}`);
+  if (configuredRealm.browserFlow !== stepUpFlowAlias || configuredRealm.attributes?.['acr.loa.map'] !== '{"siper-phishing-resistant":2}') {
+    throw new Error('Isolated SIPER LoA2 flow or ACR mapping was not persisted');
+  }
 
   const loginPassword = randomSecret();
   const humanWithGrant = await createUser('synthetic-employee-granted', loginPassword);
@@ -787,7 +902,10 @@ try {
   const passkeyPassword = randomSecret();
   const passkeyUser = await createUser('synthetic-passkey-user', passkeyPassword);
   const passkeyContext = await verifyPasskeyEnrollmentAndLogin(browser, humanA, passkeyUser, 'synthetic-passkey-user', passkeyPassword);
-  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: passkeyContext })}`);
+  const stepUpContext = await verifySiperStepUp(humanA, 'synthetic-passkey-user', passkeyContext.accessToken);
+  await passkeyContext.context.close();
+  record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: { idToken: passkeyContext.idToken, accessToken: passkeyContext.accessToken } })}`);
+  record('G2-KC-10-STEP-UP', `SIPER step-up required the mapped phishing-resistant ACR and fresh auth_time: ${JSON.stringify(stepUpContext)}`);
 
   const summary = {
     result: 'PASS',
