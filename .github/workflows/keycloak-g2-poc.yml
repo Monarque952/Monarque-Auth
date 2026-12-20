@@ -112,7 +112,7 @@ jobs:
 
       - name: Verify OIDC, PKCE, pairwise subjects and SIPER service contract
         working-directory: poc/g2-keycloak
-        run: npm run verify
+        run: KC_IMAGE_TAG="$KC_UPGRADE_FROM_TAG" npm run verify
 
       - name: Verify upgrade to Keycloak 26.8.3 and rollback by restoring the pre-upgrade database
         shell: bash

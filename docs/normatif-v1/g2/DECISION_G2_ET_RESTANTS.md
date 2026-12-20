@@ -12,7 +12,7 @@ Les scénarios KC-01 à KC-12 sont détaillés dans [le plan G2](PLAN_QUALIFICAT
 
 | Point | État | Traitement requis |
 |---|---|---|
-| Mise à niveau et retour arrière après migration du schéma | EN COURS | L'essai KC-15 est ajouté au workflow : patch 26.8.2-3 → 26.8.3, puis restauration de la base pré-migration avant de relancer 26.8.2. Ne jamais ouvrir l'ancien moteur sur le schéma migré. La clôture attend un run CI vert sur le HEAD de la PR. |
+| Mise à niveau et retour arrière après migration du schéma | EN COURS | L'essai KC-15 est ajouté au workflow : patch 26.8.2-3 → 26.8.3, puis restauration de la base pré-migration avant de relancer 26.8.2. Ne jamais ouvrir l'ancien moteur sur le schéma migré. Le premier run a exposé une assertion de version mal paramétrée (attente 26.8.3 pendant l'exercice du baseline 26.8.2); l'attente est corrigée, la clôture attend un run CI vert sur le HEAD de la PR. |
 | Correspondance durable `(issuer, subject)` → UUID Monarque | SPÉCIFIÉE, NON IMPLÉMENTÉE | Le contrat SQL candidat impose l'unicité; l'essai G6 devra tester création, collision, révocation et reprise dans le control plane. Aucun code applicatif n'est ajouté avant G5. |
 | Appareils physiques | NON TESTÉ | Le parcours SIPER initial ne revendique pas le support passkey physique; qualifier Android/Windows Linux avant toute revendication correspondante. iOS reste hors support vérifié. |
 | Fédération, HA, production et VPS partagé | HORS PÉRIMÈTRE G2 | Reporter à une décision de portée/aux gates concernés; aucune affirmation de conformité ou de disponibilité. |
