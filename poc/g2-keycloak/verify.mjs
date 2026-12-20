@@ -534,10 +534,11 @@ try {
           level: execution.level,
         };
       }
+      const childFlow = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(execution.flowId)}`);
       return {
-        alias: execution.displayName ?? execution.alias ?? null,
+        alias: childFlow.alias,
         requirement: execution.requirement,
-        executions: await describeFlow(execution.flowId),
+        executions: await describeFlow(childFlow.alias),
       };
     }));
   }
