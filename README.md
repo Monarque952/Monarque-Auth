@@ -75,7 +75,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 - [ADR Full API / VPS mono-hôte / risque OPS-102](docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md).
 - [Gates et échéance indicative antérieure](docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md).
 
-**Ordre de travail :** revue normative G1 du périmètre SIPER → POC Keycloak G2 + étude Connect G3 + audit VPS G4 → autorisation explicite G5 → développement Auth centré SIPER → qualification G6 → intégration réelle SIPER → ensuite extensions aux autres produits. **Pas de code applicatif avant G5.**
+**Ordre de travail :** revue normative G1 du périmètre SIPER → POC Keycloak G2 + étude Connect G3 + audit VPS G4 → développement Auth local/CI synthétique autorisé par G5 limité → qualification G6 → après HA qualifiée, décision production et intégration réelle SIPER → ensuite extensions aux autres produits. Aucun déploiement sur le VPS partagé ni usage réel/commercial avant les gates de production.
 
 ## Licence
 

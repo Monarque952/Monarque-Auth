@@ -2,7 +2,7 @@
 
 ## Convention et périmètre
 - **NORMATIF — BASELINE SIPER-FIRST APPROUVÉE EN G1 PAR LE PROPRIÉTAIRE LE 19/12/2026.** Les exigences d'extension hors portée SIPER restent proposées ou reportées selon la décision 18. Aucun test, déploiement, conformité ni gate technique n'est présumé réussi.
-**Frontière Full API** : Keycloak gère l'IAM, control plane NestJS/TypeScript fournit API autonome, deux bases PostgreSQL séparées; console Next.js client facultatif. Pas de code avant G5. Infrastructure initiale Hostinger Debian KVM2 partagée, dépenses additionnelles <100 USD/mois, pas de nouveau serveur avant mars 2027; ancienne cible du 31/01/2027 remplacée comme urgence par le périmètre SIPER-first; échéance non définie.
+**Frontière Full API** : Keycloak gère l'IAM, control plane NestJS/TypeScript fournit API autonome, deux bases PostgreSQL séparées; console Next.js client facultatif. G5 limité autorise le code local/CI synthétique; aucune production sur Hostinger Debian KVM2 partagé avant G4/G6 et HA. Le propriétaire vise un second hôte en mars 2027; l'ancienne cible du 31/01/2027 est remplacée comme urgence par le périmètre SIPER-first.
 
 ## Exigences spécifiques
 - **ADR-201** — Décisions ADOPTÉES : ARCH-001/002 Keycloak/NestJS, deux DB, UUID global, pairwise, MFA/passkey, OIDC/PKCE, full API sans console, FR/EN, inscription app, admin unique, mail Hostinger et séquentialité Auth→MIC.

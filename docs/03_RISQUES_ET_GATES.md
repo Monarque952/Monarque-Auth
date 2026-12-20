@@ -39,7 +39,7 @@
 - **G2 — Qualification du moteur retenu :** Keycloak est adopté ; version corrigée, profils OIDC/WebAuthn, pairwise, fédération, backup, topologie et compatibilité soumis à POC mesurés.
 - **G3 — Étude Monarque Connect :** inventaire des auth endpoints, tokens, permissions et plan de transition signé.
 - **G4 — Préparation sécurité/exploitation :** threat model, secrets, sauvegarde-restauration, logs/audit, runbooks, juridictions et indicateurs déterminés.
-- **G5 — Autorisation de développement :** dossier complet approuvé ; à partir d'ici seulement débute une feuille de route d'implémentation incrémentale.
+- **G5 — Autorisation de développement :** feu vert explicite et périmètre documenté. Le G5 limité du 20/12/2026 autorise le code local/CI synthétique SIPER-first seulement; G4 production, OPS-102 et l'ouverture réelle restent bloqués.
 
 Le premier acte de développement ne peut pas remplacer la validation des gates par une décision implicite de l'équipe technique.
 

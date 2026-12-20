@@ -73,26 +73,26 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 | Budget <100 USD/mois | LIMITE CONFIRMÉE | Devis/inventaire nécessaires |
 | Ancien objectif du 31 janvier 2027 | REMPLACÉ le 19/12/2026 | SIPER-first; aucune échéance garantie |
 | iOS vérifié | NON VÉRIFIÉ | Ne pas revendiquer essais sans preuve |
-| Gates au 20/12/2026 | G0/G1/G2/G3 PASS; G4 BLOQUÉ; G5 NO-GO; G6 À OBTENIR | Aucun code avant G5; voir les preuves et blocages ci-dessous |
+| Gates au 20/12/2026 | G0/G1/G2/G3 PASS; G4 production BLOQUÉ; G5 limité APPROUVÉ dev/CI; G6 À OBTENIR | Code local/CI synthétique autorisé; aucun déploiement VPS ou usage réel/commercial |
 
 ## Suite des gates après approbation G1
 - G2 : éprouver OIDC humain, client_credentials backend, attribution/retrait des scopes SIPER, WebAuthn si retenue, pairwise, récupération et compatibilité Keycloak.
 - G3 : lecture seule de Monarque Connect; aucun changement de ce produit.
 - G4 : valider l'infrastructure, les coûts, la restauration, la confidentialité/juridiction, les runbooks et le risque OPS-102.
-- G5 : obtenir un feu vert explicite distinct avant tout code applicatif; l'approbation G1 ne suffit pas.
+- G5 : le feu vert limité du 20/12 autorise le code Auth local/CI synthétique; un G5 production distinct reste requis avant déploiement ou trafic réel.
 
 ## État de revue des gates (20/12/2026)
 
 | Gate | État courant | Preuve / limite |
 |---|---|---|
-| G0 | PASS — réconciliation documentaire | 09/16 et l'index normatif concordent sur G1 approuvé, G2 en qualification, G3 étude, G4 bloqué et G5 non atteint. |
+| G0 | PASS — réconciliation documentaire | 09/16 et l'index normatif concordent sur G1 approuvé, G2 qualifié, G3 documenté, G4 production bloqué et G5 limité dev/CI approuvé. |
 | G1 | APPROUVÉ | Décision propriétaire du 19/12/2026 et contrats candidats versionnés. |
 | G2 | PASS — qualification technique limitée | Keycloak 26.8.3, OIDC/PKCE, pairwise, grants, passkey virtuelle, rotation, upgrade/rollback patch et restore prouvés dans les runs #50599822458/#50599822464. |
 | G3 | PASS — étude documentaire | Core/BFF connu sur SHAs `main` stables; migration Connect reportée après G6 et exige ADR/inventaire futur. |
 | G4 | BLOQUÉ | Hôte/domaine observés en hPanel/SSH; disque à 67 % après nettoyage du cache BuildKit inutilisé, DNS Auth absent, hôte unique, restauration fournisseur estimée 2 h 46; coût/juridiction et restauration Auth restent à prouver. |
-| G5 | NON ATTEINT / NO-GO | G4 reste bloqué et la matrice de risques n'est pas acceptée; voir [plan et décision G5](gates/G5_PLAN_DEVELOPPEMENT_ET_NO_GO.md). |
+| G5 | APPROUVÉ — portée limitée dev/CI | Décision propriétaire du 20/12/2026; G4 production reste bloqué et aucune utilisation réelle/commerciale n'est autorisée. |
 
-Ces statuts décrivent l'état de la revue documentaire, pas une qualification d'exploitation. Aucun code applicatif n'est autorisé avant clôture des conditions G0–G4 et approbation G5.
+Ces statuts décrivent la décision de développement, pas une qualification d'exploitation. Le G5 limité autorise uniquement le code local/CI synthétique; l'approbation production dépend toujours de G4, OPS-102 et preuves G6.
 
 ## Références externes
 - Keycloak, configuration production : https://www.keycloak.org/server/configuration-production
@@ -101,4 +101,4 @@ Ces statuts décrivent l'état de la revue documentaire, pas une qualification d
 - OAuth natif RFC8252 : https://www.rfc-editor.org/rfc/rfc8252.html
 - JSON Problem Details RFC9457 : https://www.rfc-editor.org/rfc/rfc9457.html
 
-**Ne pas interpréter « 28 chapitres rédigés » comme un cahier intégralement validé ni comme un feu vert G5.**
+**Ne pas interpréter « 28 chapitres rédigés » comme un cahier intégralement validé ni comme un feu vert G5 production.**
