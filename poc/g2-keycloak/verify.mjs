@@ -717,7 +717,7 @@ try {
   async function addLoaFlow(alias, provider, level, maxAge) {
     await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions/flow`, {
       method: 'POST',
-      body: { alias, type: 'basic', description: `Synthetic G2 SIPER LoA ${level}` },
+      body: { alias, type: 'basic-flow', description: `Synthetic G2 SIPER LoA ${level}` },
     }, [201]);
     const parentExecutions = await admin(`/realms/${realm}/authentication/flows/${encodeURIComponent(formsFlowAlias)}/executions`);
     let subflow;
