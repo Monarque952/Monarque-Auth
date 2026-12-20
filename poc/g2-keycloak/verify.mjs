@@ -476,7 +476,7 @@ async function verifyPasskeyEnrollmentAndLogin(browser, client, user, username, 
   };
 }
 
-async function authorizePhishingResistantStepUp(page, client, username) {
+async function authorizePhishingResistantStepUp(page, client, username, password) {
   const verifier = randomSecret();
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const state = randomSecret();
@@ -498,13 +498,24 @@ async function authorizePhishingResistantStepUp(page, client, username) {
   const callback = waitForCallback(30000);
   await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
   if (await page.locator('#username').count()) await page.locator('#username').fill(username);
+  if (await page.locator('#password').count()) await page.locator('#password').fill(password);
+  if (await page.locator('#kc-login').count()) await page.locator('#kc-login').click();
   const passkeyButton = page.locator('#authenticateWebAuthnButton');
-  if (!(await passkeyButton.count())) {
+  try {
+    await passkeyButton.waitFor({ state: 'visible', timeout: 15000 });
+  } catch {
     const body = (await page.locator('body').innerText()).slice(0, 600);
     throw new Error(`Step-up passkey control was not available: ${body}`);
   }
   await passkeyButton.click();
-  const params = await callback;
+  let params;
+  try {
+    params = await callback;
+  } catch {
+    callbackWaiter = undefined;
+    const body = (await page.locator('body').innerText()).slice(0, 600);
+    throw new Error(`Step-up callback timed out at ${new URL(page.url()).pathname}: ${body}`);
+  }
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
     throw new Error(`Step-up callback did not return a valid authorization code: ${params.get('error') ?? 'invalid_callback'}`);
   }
@@ -955,7 +966,7 @@ try {
   if (boundRealm.browserFlow !== stepUpFlowAlias || boundRealm.attributes?.['acr.loa.map'] !== '{"1":1,"siper-phishing-resistant":2}') {
     throw new Error('SIPER step-up realm binding or ACR-to-LoA mapping was not persisted');
   }
-  const stepUpContext = await authorizePhishingResistantStepUp(passkeyContext.page, humanA, 'synthetic-passkey-user');
+  const stepUpContext = await authorizePhishingResistantStepUp(passkeyContext.page, humanA, 'synthetic-passkey-user', passkeyPassword);
   await passkeyContext.context.close();
   record('G2-KC-10', `virtual CTAP2 authenticator completed passwordless WebAuthn login and an OIDC step-up callback; password versus passkey auth context: ${JSON.stringify({ passwordAccessToken: passwordAccessContext, passkeyTokens: { idToken: passkeyContext.idToken, accessToken: passkeyContext.accessToken }, stepUp: stepUpContext })}`);
 
