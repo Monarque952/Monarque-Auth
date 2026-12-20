@@ -40,6 +40,20 @@ export class ApplicationsController {
     return this.applications.get(id);
   }
 
+  @Get(':applicationId/clients')
+  listClients(
+    @Param('applicationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query('limit') limit?: string,
+    @Query('cursor') cursor?: string,
+  ) {
+    return this.applications.listClients(id, limit, cursor);
+  }
+
+  @Get('clients/:clientRegistrationId')
+  getClient(@Param('clientRegistrationId', new ParseUUIDPipe({ version: '4' })) id: string) {
+    return this.applications.getClient(id);
+  }
+
   @Get(':applicationId/access-grants')
   listAccessGrants(
     @Param('applicationId', new ParseUUIDPipe({ version: '4' })) id: string,

@@ -40,6 +40,20 @@ interface AccessGrantRow {
   revoked_at: Date | null;
 }
 
+interface OAuthClientRow {
+  id: string;
+  application_id: string;
+  client_id: string;
+  client_type: 'confidential_bff' | 'public_pkce' | 'confidential_service';
+  grant_type: 'authorization_code' | 'client_credentials';
+  audience: string;
+  redirect_uris: unknown;
+  allowed_scopes: unknown;
+  status: 'draft' | 'pending_review' | 'approved' | 'provisioning' | 'active' | 'suspended' | 'retired';
+  revision: number;
+  created_at: Date;
+}
+
 const APPLICATION_FIELDS = `id, slug, display_name, environment, status,
   access_policy, created_at, version`;
 
@@ -97,6 +111,22 @@ function presentGrant(row: AccessGrantRow) {
     expiresAt: row.expires_at?.toISOString() ?? null,
     createdAt: row.created_at.toISOString(),
     revokedAt: row.revoked_at?.toISOString() ?? null,
+  };
+}
+
+function presentClient(row: OAuthClientRow) {
+  return {
+    id: row.id,
+    applicationId: row.application_id,
+    clientId: row.client_id,
+    clientType: row.client_type,
+    grantType: row.grant_type,
+    audience: row.audience,
+    redirectUris: Array.isArray(row.redirect_uris) ? row.redirect_uris : [],
+    allowedScopes: Array.isArray(row.allowed_scopes) ? row.allowed_scopes : [],
+    status: row.status,
+    revision: row.revision,
+    etag: `W/\"${row.revision}\"`,
   };
 }
 
@@ -182,6 +212,50 @@ export class ApplicationsService {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       if (error instanceof BadRequestException) throw error;
+      throw new ServiceUnavailableException();
+    }
+  }
+
+  async listClients(applicationId: string, limitValue?: string, cursorValue?: string) {
+    const limit = parsePageLimit(limitValue);
+    const cursor = decodePageCursor(cursorValue);
+    if (!this.pool) throw new ServiceUnavailableException();
+    try {
+      const application = await this.pool.query<{ id: string }>('SELECT id FROM application_registration WHERE id = $1::uuid', [applicationId]);
+      if (!application.rows[0]) throw new NotFoundException();
+      const result = cursor
+        ? await this.pool.query<OAuthClientRow>(
+            `SELECT id, application_id, client_id, client_type, grant_type, audience, redirect_uris, allowed_scopes, status, revision, created_at
+             FROM oauth_client_registration WHERE application_id = $1::uuid
+               AND (created_at, id) < ($2::timestamptz, $3::uuid)
+             ORDER BY created_at DESC, id DESC LIMIT $4`, [applicationId, cursor.createdAt, cursor.id, limit + 1],
+          )
+        : await this.pool.query<OAuthClientRow>(
+            `SELECT id, application_id, client_id, client_type, grant_type, audience, redirect_uris, allowed_scopes, status, revision, created_at
+             FROM oauth_client_registration WHERE application_id = $1::uuid
+             ORDER BY created_at DESC, id DESC LIMIT $2`, [applicationId, limit + 1],
+          );
+      const hasMore = result.rows.length > limit;
+      const rows = result.rows.slice(0, limit);
+      const last = rows.at(-1);
+      return { items: rows.map(presentClient), nextCursor: hasMore && last ? encodePageCursor({ createdAt: last.created_at.toISOString(), id: last.id }) : null };
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
+      throw new ServiceUnavailableException();
+    }
+  }
+
+  async getClient(id: string) {
+    if (!this.pool) throw new ServiceUnavailableException();
+    try {
+      const result = await this.pool.query<OAuthClientRow>(
+        `SELECT id, application_id, client_id, client_type, grant_type, audience, redirect_uris, allowed_scopes, status, revision, created_at
+         FROM oauth_client_registration WHERE id = $1::uuid`, [id],
+      );
+      if (!result.rows[0]) throw new NotFoundException();
+      return presentClient(result.rows[0]);
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException();
     }
   }
