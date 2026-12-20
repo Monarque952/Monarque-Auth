@@ -38,6 +38,11 @@ is `null` because the approved baseline stores no display profile. To initialize
 migration runner applies the G1 schema baseline transactionally and checks the
 stored migration checksum on later runs.
 
+The headless read API also exposes safe operation state at
+`GET /control/api/v1/operations/{operationId}` and bounded audit pages at
+`GET /control/api/v1/audit/events`. Both require `auth:control:read`; audit
+queries accept RFC 3339 `from`/`to` bounds and opaque continuation cursors.
+
 `POST /control/api/v1/applications` requires `auth:control:critical`, fresh
 step-up, and an `Idempotency-Key`. It creates only a `pending_review` record;
 the application, operation, audit event, outbox event, and idempotency result
