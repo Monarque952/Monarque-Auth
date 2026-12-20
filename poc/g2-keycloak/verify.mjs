@@ -497,6 +497,7 @@ async function verifySiperStepUp(client, username, previousContext) {
     scope: 'openid profile email siper:access',
     state,
     nonce,
+    login_hint: username,
     claims: JSON.stringify({ id_token: { acr: { essential: true, values: ['siper-phishing-resistant'] } } }),
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
