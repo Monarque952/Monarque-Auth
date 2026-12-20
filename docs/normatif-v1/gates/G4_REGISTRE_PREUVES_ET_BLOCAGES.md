@@ -21,7 +21,7 @@
 
 ## Risques ouverts requis pour G4
 
-- **G4-R1 / OPS-102** : point de panne unique jusqu'à l'ajout et la qualification HA du second hôte planifié pour mars 2027; aucune ouverture commerciale ou à données réelles avant cette qualification. La date visée ne constitue pas une preuve de HA.
+- **G4-R1 / OPS-102** : point de panne unique jusqu'à l'ajout et la qualification HA du second hôte planifié pour mars 2027; OPS-102 reste non satisfait. Une dérogation interne temporaire a été approuvée le 20/12/2026 pour un pilote contrôlé sans SLA, sans usage commercial et sans données RH réelles; elle ne constitue pas une preuve de HA ni une autorisation générale de production.
 - **G4-R2 / OPS-103** : cibles de disponibilité et de reprise non mesurées; aucune promesse de SLA.
 - **G4-R3 / PRIV-001** : juridiction, rôles de traitement et obligations applicables non établis; aucune donnée RH réelle.
 - **G4-R4 / MAIL-001** : livraison et sécurité du mail transactionnel non testées; les parcours de vérification/récupération ne sont pas prêts à être annoncés.
@@ -33,6 +33,6 @@
 
 ## Conditions de sortie G4
 
-Compléter l'inventaire vhosts, Docker/forwarding, pics et capacité; attester contrats/coûts et politique de sauvegarde; définir DNS/TLS, boîte SMTP et politique SPF/DKIM/DMARC par cible; tester une restauration représentative et mesurer RPO/RTO; documenter juridiction/rétention, secrets, runbooks et incidents; présenter OPS-102 sans le requalifier; faire accepter explicitement la matrice résiduelle. Les preuves actuelles suffisent à interdire un déploiement sur le VPS tel qu'il est, mais pas à fermer G4 ni autoriser des données réelles.
+Compléter l'inventaire vhosts, Docker/forwarding, pics et capacité; attester contrats/coûts et politique de sauvegarde; définir DNS/TLS, boîte SMTP et politique SPF/DKIM/DMARC par cible; tester une restauration représentative et mesurer RPO/RTO; documenter juridiction/rétention, secrets, runbooks et incidents; présenter OPS-102 sans le requalifier; appliquer la dérogation uniquement à un pilote contrôlé; faire accepter explicitement la matrice résiduelle. Les preuves actuelles ne permettent toujours pas de fermer G4 ni d'autoriser des données réelles.
 
 **Action distante limitée :** suppression du cache BuildKit inutilisé, sans toucher aux workloads, images ou volumes applicatifs; capacité réobservée après l'action. Aucune installation, configuration de service, règle réseau, DNS ou donnée n'a été modifiée. Le résultat G4 reste BLOQUÉ jusqu'aux preuves ci-dessus. Le G5 ne peut donc pas être prononcé sur cette base.
