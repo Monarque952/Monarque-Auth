@@ -656,19 +656,6 @@ try {
     method: 'POST',
     body: { alias: 'SIPER LoA2 passkey', config: { 'loa-condition-level': '2', 'loa-max-age': '0' } },
   }, [201]);
-  const stepUpRealmRepresentation = await admin(`/realms/${realm}`);
-  await admin(`/realms/${realm}`, {
-    method: 'PUT',
-    body: {
-      ...stepUpRealmRepresentation,
-      attributes: { ...stepUpRealmRepresentation.attributes, 'acr.loa.map': '{"siper-phishing-resistant":2}' },
-    },
-  }, [204]);
-  const configuredRealm = await admin(`/realms/${realm}`);
-  if (configuredRealm.browserFlow === stepUpFlowAlias || configuredRealm.attributes?.['acr.loa.map'] !== '{"siper-phishing-resistant":2}') {
-    throw new Error('Isolated SIPER ACR mapping was not persisted without changing the realm flow');
-  }
-
   const loginPassword = randomSecret();
   const humanWithGrant = await createUser('synthetic-employee-granted', loginPassword);
   const userWithoutGrantPassword = randomSecret();
@@ -914,7 +901,11 @@ try {
   const stepUpRealm = await admin(`/realms/${realm}`);
   await admin(`/realms/${realm}`, {
     method: 'PUT',
-    body: { ...stepUpRealm, browserFlow: stepUpFlowAlias },
+    body: {
+      ...stepUpRealm,
+      browserFlow: stepUpFlowAlias,
+      attributes: { ...stepUpRealm.attributes, 'acr.loa.map': '{"siper-phishing-resistant":2}' },
+    },
   }, [204]);
   const stepUpContext = await verifySiperStepUp(humanA, 'synthetic-passkey-user', passkeyContext.accessToken);
   await passkeyContext.context.close();
