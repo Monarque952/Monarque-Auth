@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "verify": "node verify.mjs"
+    "verify": "node verify.mjs",
+    "verify:restore": "node verify-restore.mjs"
   },
   "devDependencies": {
     "playwright": "1.66.1"

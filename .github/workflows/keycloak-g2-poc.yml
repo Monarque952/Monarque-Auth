@@ -112,6 +112,31 @@ jobs:
         working-directory: poc/g2-keycloak
         run: npm run verify
 
+      - name: Restore Keycloak from disposable PostgreSQL backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec auth-g2-postgres pg_dump --format=custom --no-owner --username=keycloak --dbname=keycloak --file=/tmp/keycloak-g2-backup.dump
+          docker stop auth-g2-keycloak >/dev/null
+          docker exec auth-g2-postgres dropdb --force --username=keycloak keycloak
+          docker exec auth-g2-postgres createdb --username=keycloak keycloak
+          docker exec auth-g2-postgres pg_restore --no-owner --no-privileges --username=keycloak --dbname=keycloak /tmp/keycloak-g2-backup.dump
+          docker start auth-g2-keycloak >/dev/null
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$KC_BASE_URL/realms/monarque-siper-g2/.well-known/openid-configuration" >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            docker logs auth-g2-keycloak
+            exit 1
+          fi
+          cd poc/g2-keycloak
+          npm run verify:restore
+
       - name: Remove ephemeral IAM and database
         if: always()
         shell: bash
