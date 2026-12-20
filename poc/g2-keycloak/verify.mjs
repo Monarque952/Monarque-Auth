@@ -541,9 +541,18 @@ async function verifySiperStepUp(client, username, previousContext) {
       const events = await admin(`/realms/${realm}/events?type=LOGIN_ERROR&max=5`);
       eventError = events.find((event) => event.clientId === client.clientId)?.error ?? 'no-login-error-event';
     } catch {}
-    let webAuthnTrace = [];
-    try { webAuthnTrace = await previousContext.page.evaluate(() => window.__g2WebAuthnTrace ?? []); } catch {}
-    throw new Error(`SIPER step-up did not finish (event=${eventError}, webauthn=${JSON.stringify(webAuthnTrace)}, path=${new URL(previousContext.page.url()).pathname}): ${body}`);
+    let browserTrace = [];
+    try {
+      browserTrace = await Promise.all(previousContext.page.frames().map(async (frame) => ({
+        path: new URL(frame.url()).pathname,
+        trace: await frame.evaluate(() => window.__g2WebAuthnTrace ?? []).catch(() => []),
+        controls: await frame.locator('button, input[type="submit"], a').evaluateAll((items) => items
+          .filter((item) => /passkey/i.test(`${item.innerText ?? ''} ${item.value ?? ''} ${item.id ?? ''}`))
+          .map((item) => ({ tag: item.tagName, id: item.id, type: item.type ?? null, disabled: Boolean(item.disabled) })))
+          .catch(() => []),
+      })));
+    } catch {}
+    throw new Error(`SIPER step-up did not finish (event=${eventError}, browser=${JSON.stringify(browserTrace)}, path=${new URL(previousContext.page.url()).pathname}): ${body}`);
   }
   callbackWaiter = undefined;
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
