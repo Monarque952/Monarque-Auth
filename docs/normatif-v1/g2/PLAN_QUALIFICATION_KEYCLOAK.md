@@ -1,6 +1,6 @@
 # G2 — Plan de qualification expérimentale Keycloak SIPER-first
 
-**Statut :** le G1 SIPER-first est approuvé. Les scénarios G2-KC-01 à 11 ont passé dans GitHub Actions sur le commit `aad092dfb2d0cc0138c3a9db64aa4fe5a2a2c982` avec Keycloak 26.8.3 ; G2 reste ouvert jusqu'à qualification ou report explicite des preuves restantes, notamment sauvegarde/restauration.
+**Statut :** le G1 SIPER-first est approuvé. Les scénarios G2-KC-01 à 12 ont passé dans GitHub Actions sur le commit `61fc9a988ab46de965c67f6dbc52a1ff5d7ad36c` avec Keycloak 26.8.3. G2 reste ouvert jusqu'à revue des limites et décision explicite sur l'upgrade/rollback, la correspondance durable du control plane et la portée des tests physiques.
 
 **Version de départ :** Keycloak 26.8.3, release stable publiée le 15 décembre 2026 et observée sur la page officielle des téléchargements le 19 décembre 2026. Le pipeline enregistre le digest OCI résolu, la version retournée par le serveur et les sommes des artefacts. La présence d'une version corrigée plus récente au lancement impose la mise à jour du candidat et la répétition du protocole avant de figer la décision G2.
 
@@ -27,7 +27,7 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 | G2-KC-09 | Rotation JWKS de clés de signature | Nouveau jeton signé par la nouvelle clé ; ancienne et nouvelle clés publiées ; signatures des deux jetons validées | PASS |
 | G2-KC-10 | Enrôlement et login passkey/WebAuthn avec authentificateur CTAP2 virtuel | Enrôlement puis nouvel login sans mot de passe dans Chromium ; plateformes physiques restent à qualifier | PASS (virtuel uniquement) |
 | G2-KC-11 | Provisioning de compte et suspension/réactivation via Admin REST | Lookup, suspension, refus du login, réactivation ; `(issuer, subject)` observé. Le stockage durable de l'association dans le control plane n'existe pas encore et reste non testé avant G5. | PASS (limite documentée) |
-| G2-KC-12 | Backup et restauration isolée de PostgreSQL Keycloak, avec vérification du realm et des identités restaurés | Snapshot sans artifact permanent, restauration sur base jetable et login après restauration | PLANNED |
+| G2-KC-12 | Backup et restauration isolée de PostgreSQL Keycloak, avec vérification du realm et des identités restaurés | Snapshot temporaire sans artifact permanent, restauration sur base jetable, version, realm, clients et credential passkey vérifiés après redémarrage | PASS |
 | G2-KC-13 | Fédération externe | Hors périmètre initial SIPER ; ne pas la configurer ni la déclarer qualifiée sans décision d'extension | DEFERRED |
 | G2-KC-14 | Déploiement réel, HA, comportement sur VPS partagé, charge et compatibilité appareils physiques | Hors environnement du POC ; réservés à G4/G6 avec autorisations et données réelles de l'infrastructure | NOT_TESTED |
 
@@ -42,7 +42,9 @@ G2 n'est déclaré qualifié que lorsque les critères bloquants sont `PASS` ou 
 
 ## Résultats exécutés
 
-Le run [Keycloak G2 POC #50503301394](https://github.com/jupi-z/Monarque-Auth/actions/runs/50503301394) a passé les tests G2-KC-01 à 11 sur le commit `aad092dfb2d0cc0138c3a9db64aa4fe5a2a2c982`. La [Specification CI #50503301329](https://github.com/jupi-z/Monarque-Auth/actions/runs/50503301329) a également passé sur ce commit. Les preuves sont synthétiques et hébergées dans GitHub Actions ; elles ne qualifient ni les appareils physiques, ni le stockage de correspondance du control plane, ni la restauration, ni l'infrastructure de production.
+Le run [Keycloak G2 POC #50597425693](https://github.com/jupi-z/Monarque-Auth/actions/runs/50597425693) a passé les tests G2-KC-01 à 12 sur le commit `61fc9a988ab46de965c67f6dbc52a1ff5d7ad36c`. Les preuves sont synthétiques et hébergées dans GitHub Actions ; elles ne qualifient ni les appareils physiques, ni le stockage de correspondance du control plane, ni la mise à niveau/rollback, ni l'infrastructure de production.
+
+La restauration prouvée ici rétablit l'état Keycloak sur la même version candidate. Une mise à niveau réelle et son rollback après migration de schéma exigent leur propre protocole de compatibilité et une restauration de snapshot ; ils restent à décider dans G4/G6 avant usage réel.
 
 ## Sources de version
 
