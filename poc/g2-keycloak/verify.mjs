@@ -541,26 +541,35 @@ async function authenticatePasswordOnPage(client, username, password, page) {
     response_type: 'code',
     redirect_uri: client.redirectUri,
     scope: 'openid profile email siper:access',
+    prompt: 'login',
     state,
     nonce,
+    login_hint: username,
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
   })) url.searchParams.set(key, value);
+  const callback = waitForCallback(15000);
   await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
   const usernameField = page.locator('#username');
-  if (!(await usernameField.count())) {
-    const body = (await page.locator('body').innerText()).slice(0, 600);
-    throw new Error(`LoA1 password login form was not shown: ${body}`);
-  }
-  await usernameField.fill(username);
-  await page.locator('#password').fill(password);
-  const callback = waitForCallback();
-  await page.locator('#kc-login').click();
-  let params;
-  try { params = await callback; } catch {
+  const firstPageResult = await Promise.race([
+    callback.then((params) => ({ params })),
+    usernameField.waitFor({ state: 'visible', timeout: 5000 }).then(() => ({ loginForm: true })).catch(() => ({ loginForm: false })),
+  ]);
+  let params = firstPageResult.params;
+  if (firstPageResult.loginForm) {
+    await usernameField.fill(username);
+    await page.locator('#password').fill(password);
+    await page.locator('#kc-login').click();
+    try { params = await callback; } catch {
+      callbackWaiter = undefined;
+      const body = (await page.locator('body').innerText()).slice(0, 600);
+      throw new Error(`LoA1 password authorization did not finish: ${body}`);
+    }
+  } else if (!params) {
     callbackWaiter = undefined;
     const body = (await page.locator('body').innerText()).slice(0, 600);
-    throw new Error(`LoA1 password authorization did not finish: ${body}`);
+    const fields = await page.locator('input').evaluateAll((inputs) => inputs.map((input) => `${input.id || '-'}:${input.name || '-'}:${input.type || '-'}`));
+    throw new Error(`LoA1 password login form was not shown at ${new URL(page.url()).pathname} (${fields.join(',')}): ${body}`);
   }
   callbackWaiter = undefined;
   if (params.get('error') || params.get('state') !== state || !params.get('code')) {
@@ -575,6 +584,9 @@ async function authenticatePasswordOnPage(client, username, password, page) {
   if (tokens.status !== 200) throw new Error(`LoA1 password code exchange returned ${tokens.status}`);
   await verifyIdToken(tokens.body.id_token, client.clientId, nonce);
   const claims = await verifyAccessToken(tokens.body.access_token, client.clientId, 'siper:access');
+  if (claims.acr !== '1' || typeof claims.auth_time !== 'number' || Math.floor(Date.now() / 1000) - claims.auth_time > 300) {
+    throw new Error('SIPER LoA1 password token did not establish a fresh lower assurance context');
+  }
   return authenticationContext(claims);
 }
 
