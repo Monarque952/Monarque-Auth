@@ -21,7 +21,7 @@ est la source de vérité de la décision courante :
 |---|---:|---|
 | Build, typecheck, tests et provider Keycloak live | PASS CI | nécessaire mais insuffisant |
 | G4 opérationnel complet | OUVERT | restauration VPS, RPO/RTO, SMTP, charge et exploitation restent à prouver |
-| G6 SIPER humain + M2M | NON EXÉCUTÉ | aucun consommateur SIPER réel autorisé |
+| G6 SIPER humain + M2M | HARNESS LIVRÉ | résultat CI G6 requis avant toute intégration réelle |
 | Gestionnaire de secrets et rotation | OUVERT | l'injection JSON reste limitée au développement/CI |
 | Matrice des risques résiduels acceptée | EN ATTENTE | pas de décision de lancement |
 | Configuration de production revue | EN ATTENTE | pas de hostname/upstream Auth activé |

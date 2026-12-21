@@ -1,0 +1,114 @@
+name: G6 SIPER qualification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/control-plane/**'
+      - 'poc/g6-siper/**'
+      - '.github/workflows/keycloak-g6-qualification.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/control-plane/**'
+      - 'poc/g6-siper/**'
+      - '.github/workflows/keycloak-g6-qualification.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keycloak-g6-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualify:
+    name: Isolated Auth + SIPER contract
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: monarque_auth_g6
+          POSTGRES_USER: monarque_auth
+          POSTGRES_PASSWORD: g6-ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U monarque_auth -d monarque_auth_g6"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/control-plane/package-lock.json
+            poc/g6-siper/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --prefix apps/control-plane
+          npm ci --ignore-scripts --no-audit --prefix poc/g6-siper
+      - name: Start disposable Keycloak
+        env:
+          KEYCLOAK_IMAGE: quay.io/keycloak/keycloak@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+        run: |
+          set -euo pipefail
+          admin_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::${admin_secret}"
+          echo "KC_ADMIN_CLIENT_SECRET=${admin_secret}" >> "$GITHUB_ENV"
+          docker run --detach --name auth-g6-keycloak --network host \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_ID=g6-bootstrap-admin \
+            --env KC_BOOTSTRAP_ADMIN_CLIENT_SECRET="${admin_secret}" \
+            "${KEYCLOAK_IMAGE}" start-dev --http-host=127.0.0.1 >/dev/null
+          curl --fail --retry 60 --retry-all-errors --retry-delay 2 --connect-timeout 5 \
+            http://127.0.0.1:8080/realms/master >/dev/null
+      - name: Migrate and start control plane
+        working-directory: apps/control-plane
+        env:
+          NODE_ENV: test
+          HOST: 127.0.0.1
+          PORT: 3000
+          DATABASE_URL: postgresql://monarque_auth:g6-ci-only-password@127.0.0.1:5432/monarque_auth_g6
+          KEYCLOAK_ISSUER: http://127.0.0.1:8080/realms/monarque-siper-g6
+          AUTH_CONTROL_AUDIENCE: monarque-auth-control-plane
+          OUTBOX_WORKER_ENABLED: false
+        run: |
+          set -euo pipefail
+          npm run db:migrate
+          nohup env NODE_ENV="$NODE_ENV" HOST="$HOST" PORT="$PORT" \
+            DATABASE_URL="$DATABASE_URL" KEYCLOAK_ISSUER="$KEYCLOAK_ISSUER" \
+            AUTH_CONTROL_AUDIENCE="$AUTH_CONTROL_AUDIENCE" OUTBOX_WORKER_ENABLED="$OUTBOX_WORKER_ENABLED" \
+            node dist/main.js > "$RUNNER_TEMP/control-plane.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/control-plane.pid"
+          curl --fail --retry 30 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:3000/control/api/v1/health/live >/dev/null
+      - name: Run G6 synthetic SIPER qualification
+        working-directory: poc/g6-siper
+        env:
+          KC_BASE_URL: http://127.0.0.1:8080
+          KC_ADMIN_CLIENT_ID: g6-bootstrap-admin
+          KC_ADMIN_CLIENT_SECRET: ${{ env.KC_ADMIN_CLIENT_SECRET }}
+          CONTROL_PLANE_URL: http://127.0.0.1:3000
+          CONTROL_PLANE_DATABASE_URL: postgresql://monarque_auth:g6-ci-only-password@127.0.0.1:5432/monarque_auth_g6
+        run: |
+          npm exec playwright install --with-deps chromium
+          npm run qualify
+      - name: Report sanitized control-plane diagnostics
+        if: failure()
+        run: |
+          if test -f "$RUNNER_TEMP/control-plane.log"; then
+            sed -E 's/(authorization: Bearer|access_token|refresh_token|client_secret|password|secret)[^[:space:]]*/\1=[REDACTED]/gi' "$RUNNER_TEMP/control-plane.log" | tail -n 80
+          fi
+      - name: Remove ephemeral G6 environment
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/control-plane.pid"; then kill "$(cat "$RUNNER_TEMP/control-plane.pid")" 2>/dev/null || true; fi
+          docker rm --force auth-g6-keycloak >/dev/null 2>&1 || true
