@@ -3,7 +3,7 @@
   "decision": "NO-GO",
   "reviewedAt": "2026-12-21",
   "sourceCommit": "a77e8da4e68fc4102d9ec156c48eb4bd8e43ce12",
-  "scope": "Monarque Auth SIPER-first mono-hôte, sans données réelles tant que G6 et les preuves G4 ne sont pas clos",
+  "scope": "Monarque Auth SIPER-first mono-hôte, sans données réelles tant que G7, les preuves G4 applicables et le Go/No-Go production ne sont pas clos",
   "requiredEvidence": {
     "g4OperationalEvidence": false,
     "g6SiperQualification": true,
