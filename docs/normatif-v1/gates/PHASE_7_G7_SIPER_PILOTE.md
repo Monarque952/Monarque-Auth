@@ -17,6 +17,14 @@ production.
 | SIPER checkout local | branche `monarque/workflow-notifications` / `af2a4f4` | non canonique pour G7, non utilisé |
 | Contrat de token | `siper-api` + `siper:access` humain ; `siper-api` + `siper:service` M2M | issuer et subject exacts ; claims RH interdits côté Auth |
 
+## Préflight réseau en lecture seule
+
+Le 21/12/2026, `auth.monarquegrp.com` résout bien vers `187.77.175.51`, mais
+`https://auth.monarquegrp.com/.well-known/openid-configuration` et le health
+endpoint Auth répondent `503` avec `{"status":"not_deployed"}`. Le domaine et
+TLS sont donc observables, mais aucun runtime Auth exploitable pour G7 n'est
+déployé derrière l'upstream.
+
 ## Préconditions bloquantes
 
 1. Autorisation écrite distincte du détenteur des droits SIPER couvrant le test,
