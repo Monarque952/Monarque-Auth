@@ -7,7 +7,7 @@
 
 ## 1. Décision de portée
 
-La Phase 0 ne démarre aucun nouveau lot applicatif. Elle fixe la référence de travail et réconcilie les preuves disponibles.
+La Phase 0 ne démarre aucun nouveau lot applicatif. Elle fixe la référence de travail et réconcilie les preuves disponibles. La décision propriétaire du 21/12/2026 amende ensuite la politique OPS-102 sans modifier la portée SIPER-first.
 
 Inclus dans la référence courante :
 
@@ -21,7 +21,7 @@ Inclus dans la référence courante :
 
 Explicitement hors périmètre de développement courant :
 
-- OPS-102 et la haute disponibilité multi-hôtes ;
+- mise en place de la haute disponibilité multi-hôtes OPS-102, conservée comme évolution future ;
 - déploiement sur le VPS partagé ;
 - trafic ou données réelles ;
 - intégration réelle SIPER avant G6 ;
@@ -29,7 +29,7 @@ Explicitement hors périmètre de développement courant :
 - code Investment Circle/MIC ;
 - fédération d'entreprise réelle et clients natifs non nécessaires au parcours SIPER.
 
-OPS-102 reste toutefois un risque G4 ouvert et un blocage de production. Son exclusion du lot logiciel ne vaut ni satisfaction, ni dérogation, ni autorisation commerciale.
+OPS-102 reste techniquement non satisfaite et constitue un risque G4 accepté. Selon la décision propriétaire du 21/12/2026, elle ne bloque plus la production à elle seule ; son absence ne vaut toutefois ni HA, ni SLA, ni preuve d'exploitation.
 
 ## 2. État de la baseline Git
 
@@ -51,7 +51,7 @@ OPS-102 reste toutefois un risque G4 ouvert et un blocage de production. Son exc
 | G1 | APPROUVÉ | Baseline SIPER-first et contrats candidats ; pas une preuve d'exécution |
 | G2 | PASS limité | Keycloak 26.8.3 en CI isolée ; appareils physiques et control plane hors preuve |
 | G3 | PASS documentaire | Aucune migration Connect autorisée |
-| G4 | BLOQUÉ | Mono-hôte, restauration, SMTP, capacité, juridiction et exploitation restent ouverts |
+| G4 | EN COURS | Restauration, SMTP, capacité, juridiction et exploitation restent ouverts ; le risque mono-hôte OPS-102 est accepté séparément |
 | G5 | APPROUVÉ limité | Local/CI synthétique seulement ; aucun VPS, trafic réel ou usage commercial |
 | G6 | NON EXÉCUTÉ | Qualification complète du contrat SIPER à produire |
 | G7 | DIFFÉRÉ | Premier parcours SIPER réel après G6 |
@@ -106,8 +106,8 @@ La couverture de présence des routes est donc de **19/26 = 73,1 %**. Cette mesu
 
 Ces éléments ne doivent pas être masqués par l'avancement du code :
 
-- OPS-102 non satisfait sur l'hôte unique ;
-- G4 production bloqué ;
+- OPS-102 non satisfait sur l'hôte unique, mais accepté comme risque et évolution future ;
+- G4 reste en cours sur les preuves opérationnelles hors OPS-102 ;
 - SMTP non testé en délivrabilité réelle ;
 - restauration Auth et RPO/RTO non mesurés ;
 - absence d'upstream Auth sur le VPS ;

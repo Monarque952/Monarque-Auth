@@ -8,7 +8,7 @@
 ## Exigences spécifiques (ID stables)
 - **DOC-001** — Le cahier 00–27 et les ADR ont des identifiants stables, états DECIDED/SPECIFIED/IMPLEMENTED/VERIFIED/PRODUCTION_APPROVED, propriétaire, version et historique; nul ne peut attribuer VERIFIED à un texte sans preuves.
 - **DOC-002** — Hiérarchie: réponse utilisateur 31/10, ratifications 08, 12, 13, 14, décisions Full API/mono-hôte 15, puis cahier détaillé. Toute contradiction remonte au registre 27 et n'est pas corrigée silencieusement.
-- **DOC-003** — Chaque exigence inclut acteur, droit, entrée, sortie, erreur, test, preuve; toute exception à OPS-102 demeure OPEN jusqu'à approbation explicite.
+- **DOC-003** — Chaque exigence inclut acteur, droit, entrée, sortie, erreur, test, preuve; l'exception OPS-102 est acceptée explicitement le 21/12/2026 et reste tracée comme risque jusqu'à la future qualification HA.
 - **DOC-004** — Une modification importante requiert ADR, impact sécurité/API, plan migration, validation propriétaire avant publication. Protéger main via PR/CI dès le début du code.
 
 ## Flux, frontières et comportements d'échec

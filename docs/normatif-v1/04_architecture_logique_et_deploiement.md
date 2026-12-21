@@ -20,7 +20,7 @@ Les opérations humaines passent par les politiques d'authentification Keycloak 
 ARC-T01: arrêter Next.js et exécuter tous les scénarios via clients HTTP; ARC-T02: ne pas pouvoir redémarrer/supprimer HappiGuest depuis service Auth; ARC-T03: restore de DB séparées.
 
 ## Point ouvert ou limite
-Exception OPS-102 non approuvée ; ne pas qualifier mono-hôte comme haute disponibilité.
+La dérogation mono-hôte OPS-102 est approuvée par décision propriétaire du 21/12/2026 ; ne pas qualifier le mono-hôte comme haute disponibilité ni promettre un SLA non mesuré.
 
 ## Traçabilité
 Décisions : `docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md`, `docs/14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md`, `docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md`. Pour sécurité OAuth : https://www.rfc-editor.org/rfc/rfc9700.html ; pour opérations Keycloak : https://www.keycloak.org/server/configuration-production.
