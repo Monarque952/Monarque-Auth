@@ -1,6 +1,6 @@
 # G5 — Plan de livraison SIPER-first et décision de gate
 
-**Revue : 20 décembre 2026.** **État de décision : G5 limité APPROUVÉ pour développement et CI non commerciaux uniquement. G4 production et OPS-102 restent BLOQUÉS.** La décision propriétaire autorise le code Auth SIPER-first local/CI sur données synthétiques; elle n'autorise aucun déploiement sur le VPS partagé, trafic/utilisateurs réels, donnée RH réelle, intégration SIPER réelle ou usage commercial.
+**Revue : 21 décembre 2026.** **État de décision : G5 limité APPROUVÉ pour développement et CI ; déploiement mono-hôte autorisable après les preuves restantes. OPS-102 est un risque accepté et une évolution future, pas un blocage autonome.** La décision propriétaire autorise le code Auth SIPER-first local/CI sur données synthétiques et accepte le principe d'un déploiement mono-hôte après G4 applicable, G6 et Go/No-Go production.
 
 ## État des prérequis
 
@@ -10,10 +10,10 @@
 | G1 | APPROUVÉ — SIPER-first | Décision propriétaire du 19/12/2026; contrats OpenAPI/SQL candidats approuvés comme conception |
 | G2 | PASS — qualification technique limitée Keycloak 26.8.3; step-up ACR 2 PASS sur authentificateur virtuel | CI G2 [#50685716483](https://github.com/jupi-z/Monarque-Auth/actions/runs/50685716483); callback OIDC et claims `acr`/`auth_time` vérifiés. Appareils physiques et intégration control plane restent hors preuve. |
 | G3 | PASS — étude documentaire Connect connue | `G3_REFERENCE_MONARQUE_CONNECT.md`; pas de migration et inventaire futur exigé avant toute transition |
-| G4 | BLOQUÉ | `G4_REGISTRE_PREUVES_ET_BLOCAGES.md`: capacité passée de 89 % à 67 % après suppression du cache BuildKit inutilisé; DNS/TLS Auth confirmés mais upstream absent, hôte unique, restauration hPanel estimée à 2 h 46, coût complet/juridiction/mail/restauration applicative non démontrés |
-| G5 | APPROUVÉ — portée limitée dev/CI | Décision propriétaire du 20/12/2026; aucune autorisation de production ni de contournement G4 |
+| G4 | EN COURS | `G4_REGISTRE_PREUVES_ET_BLOCAGES.md`: capacité à 67 % après suppression du cache BuildKit inutilisé; DNS/TLS Auth confirmés mais upstream absent, restauration hPanel estimée à 2 h 46, coût complet/juridiction/mail/restauration applicative non démontrés; risque OPS-102 accepté séparément |
+| G5 | APPROUVÉ — portée limitée dev/CI, mono-hôte autorisable | Décisions propriétaires des 20–21/12/2026; aucun déploiement n'est automatique, les preuves restantes et le Go/No-Go production sont obligatoires |
 
-Le propriétaire a décidé le 20/12/2026 que le second hôte serait ajouté en mars 2027 et qu'aucun usage commercial n'est prévu avant qualification HA. Il autorise maintenant le code SIPER-first pour développement/CI isolés, synthétiques et non commerciaux. Cette décision n'accepte pas implicitement OPS-103, ne ferme pas G4 production et ne permet pas un déploiement sur le VPS mutualisé.
+Le propriétaire a décidé le 20/12/2026 que le second hôte serait ajouté en mars 2027 et a explicitement autorisé le mono-hôte le 21/12/2026. Il autorise le code SIPER-first pour développement/CI isolés et un déploiement mono-hôte après les preuves restantes. Cette décision n'affirme aucune HA ni aucun SLA et ne dispense pas des contrôles G4, de G6 ou du Go/No-Go production.
 
 ## Avancement G5 observé
 
@@ -35,9 +35,9 @@ Les lots de code doivent avoir un périmètre d'exigences traçable, une API/con
 ## Conditions avant G5 production et ouverture à des utilisateurs réels
 
 - G4 clôturé avec mesures par service, marge disque/mémoire et absence d'impact aux workloads existants; DNS/TLS de `auth.monarquegrp.com` configuré et vérifié; mail transactionnel et politique DMARC décidés/testés; budget factuel attesté.
-- Copie de sauvegarde et restauration applicative Auth représentative mesurées; écart RTO 60 min résolu ou dérogation interne spécifique, datée et explicitement acceptée; OPS-102 non satisfait reste affiché jusqu'à HA démontrée.
+- Copie de sauvegarde et restauration applicative Auth représentative mesurées; écart RTO 60 min résolu ou accepté dans la matrice de risques; OPS-102 non satisfait reste affiché comme risque et évolution future, sans veto autonome.
 - Juridiction, rôles de traitement, rétention et exposition des données RH acceptés avant toute donnée réelle; modèle de menace/runbooks/rotation de secrets revus.
 - Version Keycloak corrigée revérifiée; décision de portée physique écrite; mapping durable et compatibilité G6 traçables dans les contrats et tests.
 - Matrice de risques résiduelle acceptée explicitement par le propriétaire puis décision G5 production `APPROVED` consignée avant tout déploiement, trafic ou compte réel.
 
-**Décision actuelle :** GO limité pour construire et qualifier le logiciel dans l'environnement local/CI synthétique. **NO-GO production** jusqu'à G4 clôturé, second hôte et HA prouvés, puis décision G5 production distincte. La date visée de mars 2027 n'est pas une qualification automatique.
+**Décision actuelle :** GO limité pour construire et qualifier le logiciel dans l'environnement local/CI synthétique. Le mono-hôte pourra obtenir un Go production après clôture des preuves G4 applicables, G6 et décision G5 production distincte ; la mise en place du second hôte et de la HA n'est pas une condition absolue. La date visée de mars 2027 n'est pas une qualification automatique.

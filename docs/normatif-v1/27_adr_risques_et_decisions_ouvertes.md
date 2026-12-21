@@ -9,7 +9,7 @@
 - **ADR-202** — Décisions FACTUELLES : nombre de comptes inconnu, Android et Windows/Linux disponibles, KVM2 Debian partagé, pas d'autre serveur payé avant mars 2027, budget marginal <100 USD. L'ancienne date cible 31/01/2027 a été remplacée comme urgence par la décision SIPER-first du 19/12/2026.
 - **ADR-203** — Risques OUVERTS : OPS-102 non conforme sur mono-hôte, OPS-103 non démontré, ressources restantes KVM2 non auditées, coût backup non chiffré, DNS/TLS/mail non testés, absence de test iOS, cahier/procédure recovery admin à approuver.
 - **ADR-204** — Baseline SIPER-first API et modèle de données approuvés en G1 via les contrats OpenAPI/SQL. Restent à produire/figer en G2–G6 : preuve Keycloak des scopes/grants et client_credentials, détail des essais d'intégration et alertes opérationnelles; aucune preuve POC n'est présumée.
-- **ADR-205** — Exception éventuelle OPS-102: propriétaire doit approuver explicitement le périmètre, les conséquences, la date de revue, plan de sortie et responsable. Accepter un budget ne constitue PAS cette approbation.
+- **ADR-205** — Dérogation OPS-102 approuvée le 21/12/2026 : le propriétaire accepte explicitement le mono-hôte, ses conséquences et le plan d'évolution HA. Le risque, la date de revue et le responsable de migration restent à maintenir ; accepter un budget seul ne constituerait toujours pas cette approbation.
 - **ADR-206** — Tout changement sensible passe par ADR nouvelle et traçabilité vers exigence/test/commit. Ne pas transformer un risque en accepté sans décision explicite.
 
 ## Scénarios et conditions de refus

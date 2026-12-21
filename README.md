@@ -55,6 +55,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 | [11 — Amendement historique du pilote MIC](docs/11_AMENDEMENT_G7_PILOTE_MIC.md) | Amendement d'origine, priorité remplacée par les décisions 17–18 ; G6 reste requis |
 | **[08 — Décisions adoptées](docs/08_DECISIONS_ARCHITECTURALES_ADOPTEES.md)** | **Architecture, versions, standards, comptes, sécurité, infrastructure** — prévaut sur les anciennes propositions |
 | [09 — Qualification V1](docs/09_CRITERES_DE_QUALIFICATION_V1.md) | Gates G0–G7, preuves de conformité, Go/No-Go |
+| [19 — Décision mono-hôte et OPS-102](docs/19_DECISION_DEPLOIEMENT_MONOHOTE_ET_OPS102.md) | Déploiement mono-hôte autorisé sous risque accepté ; HA future recommandée |
 
 **Précédence au 19/12/2026 :** les documents 17–18 désignent SIPER comme premier consommateur et bornent la première livraison Auth à ce besoin. Les documents 10–11 restent des références pour MIC, après validation SIPER. Le dépôt comprend une base partielle du control plane et des POC G2; aucune fonctionnalité n'est déclarée complète ou qualifiée pour G6/production sur la seule base de ces livraisons.
 
@@ -66,7 +67,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 
 **Hébergement initial :** VPS Hostinger KVM2 Debian existant, partagé avec MonarQue Group et HappiGuest, aucun nouveau serveur financé avant mars 2027, budget additionnel <100 USD/mois. **Domaine :** `auth.monarquegrp.com` (DNS/TLS à vérifier). Hostinger Mail, bilinguisme français/anglais, compte global minimal, administrateur central unique, recovery renforcé. **Première livraison :** recentrée sur le parcours SIPER; aucune échéance de livraison n'est promise. L'ancien objectif du 31 janvier 2027 ne constitue plus une urgence.
 
-**Limite majeure :** la topologie sur un seul VPS ne satisfait pas la haute disponibilité de la décision OPS-102. G2/G4 doivent en mesurer les conséquences ; toute exception pour les comptes réels multi-applications requiert un accord distinct et explicite. Aucun SLA 99,9 % / RPO 15min / RTO 60min n'est prouvé.
+**Limite majeure :** la topologie sur un seul VPS ne satisfait pas la haute disponibilité de la décision OPS-102. Le propriétaire a explicitement accepté le déploiement mono-hôte le 21/12/2026 : OPS-102 reste une évolution future recommandée et un risque à mesurer, mais ne bloque plus la production à elle seule. Aucun SLA 99,9 % / RPO 15min / RTO 60min n'est encore prouvé.
 
 ### Documents de cadrage du 31 octobre
 
@@ -75,7 +76,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 - [ADR Full API / VPS mono-hôte / risque OPS-102](docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md).
 - [Gates et échéance indicative antérieure](docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md).
 
-**Ordre de travail :** revue normative G1 du périmètre SIPER → POC Keycloak G2 + étude Connect G3 + audit VPS G4 → développement Auth local/CI synthétique autorisé par G5 limité → qualification G6 → après HA qualifiée, décision production et intégration réelle SIPER → ensuite extensions aux autres produits. Aucun déploiement sur le VPS partagé ni usage réel/commercial avant les gates de production.
+**Ordre de travail :** revue normative G1 du périmètre SIPER → POC Keycloak G2 + étude Connect G3 + audit VPS G4 → développement Auth local/CI synthétique autorisé par G5 limité → qualification G6 → décision production mono-hôte fondée sur les risques résiduels → intégration réelle SIPER → ajout HA OPS-102 comme évolution future → extensions aux autres produits. Aucun usage réel/commercial avant les gates de production applicables.
 
 ## Licence
 

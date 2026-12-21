@@ -99,7 +99,7 @@
 - **Inscription/UX :** inscription déclenchée depuis app approuvée, vérification email, contexte client visible, identité MonarQue Group en FR/EN ; username suggéré puis modifiable, données minimales.
 - **Administration :** propriétaire seul administrateur central normal; récupération forte hors-bande, sans bypass MFA par email seul.
 - **Infrastructure :** VPS Hostinger KVM2 Debian partagé avec sites du groupe et HappiGuest, aucun nouveau serveur payé avant mars 2027, budget marginal <100 USD/mois; domaine `auth.monarquegrp.com`, SMTP Hostinger Mail. L'état du VPS, DNS et délivrabilité sont à mesurer.
-- **Risque de disponibilité :** OPS-102 est toujours normative et non satisfaite sur mono-hôte. Toute exception temporaire nécessite une nouvelle décision explicite; objectifs OPS-103 non mesurés.
+- **Risque de disponibilité :** OPS-102 reste normative et non satisfaite sur mono-hôte. La décision propriétaire du 21/12/2026 ([dérogation documentée](19_DECISION_DEPLOIEMENT_MONOHOTE_ET_OPS102.md)) accepte ce risque et autorise le mono-hôte sans SLA implicite; objectifs OPS-103 non mesurés.
 - **Fédération :** reportée pour le premier parcours SIPER; tests de référence seulement après décision de portée.
 - **Support vérifié :** Android et Windows/Linux disponibles pour tests ; iOS reste non validé sans environnement représentatif.
 - **Planning :** l'ancienne cible du 31 janvier 2027 est remplacée comme urgence par le périmètre SIPER-first (décision 18); aucun nouvel échéancier n'est fixé avant G1–G4. MIC ne commence qu'après validation du parcours SIPER selon les gates séquentiels.

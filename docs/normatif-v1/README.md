@@ -9,7 +9,7 @@
 ## Lecture préalable
 1. [Décisions architecturales adoptées](../08_DECISIONS_ARCHITECTURALES_ADOPTEES.md) : moteur Keycloak, control plane NestJS/TypeScript, PostgreSQL séparées, OIDC, politiques.
 2. [Décisions utilisateur du 31/10](../14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md) : 16 réponses + deux contraintes supplémentaires.
-3. [ADR Full API et infrastructure transitoire](../15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md) : API obligatoire, mono-hôte non HA et exception OPS-102 à décider.
+3. [ADR Full API et infrastructure transitoire](../15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md) : API obligatoire, mono-hôte non HA et dérogation OPS-102 approuvée.
 4. [Gates et date cible](../16_GATES_ET_ECHEANCE_JANVIER_2027.md) : G1/G2/G4/G5/G6 non automatiquement satisfaits.
 5. [Consignes Codex](../../AGENTS.md) : aucun code applicatif Auth avant approbation G5.
 
@@ -63,6 +63,7 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 
 ## Suivi de réalisation
 - [Phase 0 — baseline et matrice de suivi](gates/PHASE_0_BASELINE_ET_SUIVI.md) — commit de référence, périmètre, couverture Full API, exigences SIPAUTH et blocages ouverts.
+- [Décision de déploiement mono-hôte et OPS-102](../19_DECISION_DEPLOIEMENT_MONOHOTE_ET_OPS102.md) — risque OPS-102 accepté, HA reportée comme évolution recommandée.
 
 ## Matrice des décisions
 | Sujet | État au 31/10/2026 | Conséquence |
@@ -72,16 +73,16 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 | Login global contextualisé, FR/EN, data minimale | ADOPTÉ | V1 produit |
 | Un seul admin central normal et recovery renforcé | ADOPTÉ | Procédure d'urgence à préciser/tester |
 | Hostinger KVM2 partagé; aucun nouveau serveur avant mars | CONTRAINTE CONFIRMÉE | Dev/préprod possibles, HA absente |
-| OPS-102 multi-hôtes à l'ouverture multi-apps | RÈGLE MAINTENUE | **Exception temporaire approuvée pour pilote contrôlé; OPS-102 reste non satisfait** |
+| OPS-102 multi-hôtes à l'ouverture multi-apps | RISQUE ACCEPTÉ LE 21/12/2026 | **Déploiement mono-hôte autorisé; OPS-102 reste non satisfaite et devient une évolution HA recommandée** |
 | Budget <100 USD/mois | LIMITE CONFIRMÉE | Devis/inventaire nécessaires |
 | Ancien objectif du 31 janvier 2027 | REMPLACÉ le 19/12/2026 | SIPER-first; aucune échéance garantie |
 | iOS vérifié | NON VÉRIFIÉ | Ne pas revendiquer essais sans preuve |
-| Gates au 20/12/2026 | G0/G1/G2/G3 PASS; G4 production BLOQUÉ; G5 limité APPROUVÉ dev/CI; G6 À OBTENIR | Code local/CI synthétique autorisé; aucun déploiement VPS ou usage réel/commercial |
+| Gates au 21/12/2026 | G0/G1/G2/G3 PASS; G4 en cours; G5 limité APPROUVÉ dev/CI; G6 À OBTENIR | Mono-hôte autorisable après preuves restantes et Go/No-Go; OPS-102 n'est plus un blocage autonome |
 
 ## Suite des gates après approbation G1
 - G2 : éprouver OIDC humain, client_credentials backend, attribution/retrait des scopes SIPER, WebAuthn si retenue, pairwise, récupération et compatibilité Keycloak.
 - G3 : lecture seule de Monarque Connect; aucun changement de ce produit.
-- G4 : valider l'infrastructure, les coûts, la restauration, la confidentialité/juridiction, les runbooks et le risque OPS-102.
+- G4 : valider l'infrastructure, les coûts, la restauration, la confidentialité/juridiction, les runbooks et accepter formellement le risque mono-hôte OPS-102.
 - G5 : le feu vert limité du 20/12 autorise le code Auth local/CI synthétique; un G5 production distinct reste requis avant déploiement ou trafic réel.
 
 ## État de revue des gates (20/12/2026)
@@ -92,10 +93,10 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 | G1 | APPROUVÉ | Décision propriétaire du 19/12/2026 et contrats candidats versionnés. |
 | G2 | PASS — qualification technique limitée | Keycloak 26.8.3, OIDC/PKCE, pairwise, grants, passkey virtuelle, callback step-up ACR 2, rotation, upgrade/rollback patch et restore prouvés dans le run [#50685716483](https://github.com/jupi-z/Monarque-Auth/actions/runs/50685716483). Appareils physiques et intégration control plane restent hors preuve. |
 | G3 | PASS — étude documentaire | Core/BFF connu sur SHAs `main` stables; migration Connect reportée après G6 et exige ADR/inventaire futur. |
-| G4 | BLOQUÉ | Hôte/domaine observés en hPanel/SSH; disque à 67 % après nettoyage du cache BuildKit inutilisé, DNS/TLS Auth confirmés mais upstream absent, hôte unique, restauration fournisseur estimée 2 h 46; coût/juridiction, mail et restauration Auth restent à prouver. |
-| G5 | APPROUVÉ — portée limitée dev/CI | Décision propriétaire du 20/12/2026; G4 production reste bloqué et aucune utilisation réelle/commerciale n'est autorisée. |
+| G4 | EN COURS | DNS/TLS Auth confirmés mais upstream absent, hôte unique accepté comme risque, restauration fournisseur estimée 2 h 46; coût/juridiction, mail et restauration Auth restent à prouver. |
+| G5 | APPROUVÉ — portée limitée dev/CI, mono-hôte autorisable | Décisions propriétaires des 20–21/12/2026; un Go/No-Go production reste requis après les preuves G4 applicables et G6. |
 
-Ces statuts décrivent la décision de développement, pas une qualification d'exploitation. Le G5 limité autorise uniquement le code local/CI synthétique; l'approbation production dépend toujours de G4, OPS-102 et preuves G6.
+Ces statuts décrivent la décision de développement, pas une qualification d'exploitation. Le G5 limité autorise le code local/CI synthétique; l'approbation production dépend toujours des preuves G4 applicables, de G6 et du Go/No-Go. OPS-102 est un risque accepté et une évolution recommandée, pas un veto autonome.
 
 ## Références externes
 - Keycloak, configuration production : https://www.keycloak.org/server/configuration-production

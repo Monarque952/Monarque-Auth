@@ -1,6 +1,6 @@
 # 15 — ADR de cadrage V1 : Full API et mono-hôte transitoire
 
-**Statut global :** API-001 **ADOPTÉ** par décision utilisateur ; DEPLOY-001 **CONTRAINTE ACTÉE** ; DEPLOY-002 **EXCEPTION TEMPORAIRE APPROUVÉE POUR PILOTE CONTRÔLÉ**. OPS-102 reste non satisfait et ce document ne ferme aucun gate de test ou de production.
+**Statut global :** API-001 **ADOPTÉ** par décision utilisateur ; DEPLOY-001 **CONTRAINTE ACTÉE** ; DEPLOY-002 **DÉROGATION MONO-HÔTE APPROUVÉE** le 21/12/2026. OPS-102 reste non satisfaite techniquement mais n'est plus un blocage absolu de production ; les autres gates et preuves restent obligatoires.
 
 ## API-001 [ADOPTÉ] — Backend complet sans frontend
 - **Keycloak** est le serveur IAM (OIDC/OAuth 2.0, WebAuthn, compte et sessions). Ses API administratives/protocolaires fonctionnent sans **notre** console. L'expérience interactive standard de connexion Keycloak reste disponible là où OIDC impose un parcours humain.
@@ -19,17 +19,17 @@
 - Mode production Keycloak (TLS/hostname corrects), pas `start-dev` exposé; secrets hors Git, administration via VPN ou réseau privé, sauvegardes chiffrées hors hôte si disponibles et conformes au traitement.
 - Mesurer RAM/CPU/disque **restants**, pas seulement KVM2 commercial; simulation de charge pour ne pas dégrader les sites existants.
 
-## DEPLOY-002 [À APPROUVER / NON LEVÉ] — Exception à OPS-102
+## DEPLOY-002 [DÉCIDÉE] — Déploiement mono-hôte accepté malgré OPS-102
 - OPS-102 exige actuellement **au moins deux hôtes Keycloak indépendants**, protection DB par réplication/failover et LB sans point de panne unique pour l'ouverture aux identités réelles multi-apps.
 - Un seul KVM2 partagé **ne respecte pas** cette exigence, même si deux instances Keycloak tournent dans des conteneurs différents. Ne pas changer le statut OPS-102 à « satisfait » ni promettre la disponibilité OPS-103.
-- **Option préférée** : environnement technique, démonstration et qualification G6 avec données synthétiques avant mars, puis mise en service multi-apps après HA démontrée lorsque hôtes disponibles.
-- **Alternative approuvée le 20/12/2026 par instruction explicite du propriétaire** : exception temporaire à la règle interne OPS-102 pour un pilote contrôlé sur l'hôte unique. Cette décision n'annule pas OPS-102, ne le marque pas satisfait et n'autorise ni SLA, ni usage commercial, ni données RH réelles. Elle exige un journal des risques, des sauvegardes/restaurations testées, la surveillance, un rollback documenté, un périmètre d'utilisateurs limité et un plan de migration daté vers la HA. Tout élargissement multi-application ou commercial requiert une nouvelle décision de lancement.
+- **Décision propriétaire du 21/12/2026** : le déploiement mono-hôte est autorisé en production après satisfaction des autres conditions G4/G5/G6 et acceptation formelle de la matrice de risques. OPS-102 reste non satisfaite et ne doit pas être présentée comme réalisée, mais son absence ne bloque plus le Go/No-Go à elle seule.
+- Cette décision exige un journal des risques, des sauvegardes/restaurations testées, la surveillance, un rollback documenté, des limites de ressources et l'absence de promesse HA/SLA. Le second hôte et la migration HA restent une évolution future recommandée.
 - Une exception à un gate **interne** n'annule aucune obligation légale externe. Aucun géoblocage artificiel de CI/CD ne remplace la revue de conformité.
 - Tester avant cutover du mono-hôte vers multi-hôtes : clés, issuer constant, cookies/domaines, cache/discovery, session failover, PostgreSQL HA, restauration, rollback et SLO mesurés.
 
 ### DEPLOY-003 — Portée de la dérogation temporaire
 
-La dérogation permet de poursuivre la préparation et, après clôture des autres preuves G4/G6, un pilote technique contrôlé sur le VPS unique. Elle ne transforme pas l'hôte unique en architecture HA et ne permet pas de présenter Monarque Auth comme une plateforme de production à disponibilité garantie. Les preuves DNS/TLS, SMTP, secrets, restauration, sécurité, qualification Keycloak et parcours SIPER restent obligatoires avant tout trafic réel.
+La dérogation permet de poursuivre la préparation et, après clôture des autres preuves G4/G6, un déploiement mono-hôte de production explicitement accepté. Elle ne transforme pas l'hôte unique en architecture HA et ne permet pas de présenter Monarque Auth comme une plateforme à disponibilité garantie. Les preuves DNS/TLS, SMTP, secrets, restauration, sécurité, qualification Keycloak et parcours SIPER restent obligatoires avant tout trafic réel.
 
 ## Référence
 https://www.keycloak.org/server/configuration-production
