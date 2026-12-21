@@ -74,7 +74,7 @@ jobs:
             --volume "$RUNNER_TEMP/g6-keycloak.key:/opt/keycloak/conf/g6-keycloak.key:ro" \
             --env KC_BOOTSTRAP_ADMIN_CLIENT_ID=g6-bootstrap-admin \
             --env KC_BOOTSTRAP_ADMIN_CLIENT_SECRET="${admin_secret}" \
-            "${KEYCLOAK_IMAGE}" start-dev --http-enabled=false --https-host=127.0.0.1 \
+            "${KEYCLOAK_IMAGE}" start-dev --http-enabled=false \
               --https-port=8443 --https-certificate-file=/opt/keycloak/conf/g6-keycloak.crt \
               --https-certificate-key-file=/opt/keycloak/conf/g6-keycloak.key >/dev/null
           curl --fail --retry 60 --retry-all-errors --retry-delay 2 --connect-timeout 5 \
