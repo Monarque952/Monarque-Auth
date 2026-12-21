@@ -62,14 +62,23 @@ jobs:
         run: |
           set -euo pipefail
           admin_secret="$(openssl rand -hex 32)"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout "$RUNNER_TEMP/g6-keycloak.key" -out "$RUNNER_TEMP/g6-keycloak.crt" \
+            -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' >/dev/null 2>&1
+          chmod 600 "$RUNNER_TEMP/g6-keycloak.key"
           echo "::add-mask::${admin_secret}"
           echo "KC_ADMIN_CLIENT_SECRET=${admin_secret}" >> "$GITHUB_ENV"
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/g6-keycloak.crt" >> "$GITHUB_ENV"
           docker run --detach --name auth-g6-keycloak --network host \
+            --volume "$RUNNER_TEMP/g6-keycloak.crt:/opt/keycloak/conf/g6-keycloak.crt:ro" \
+            --volume "$RUNNER_TEMP/g6-keycloak.key:/opt/keycloak/conf/g6-keycloak.key:ro" \
             --env KC_BOOTSTRAP_ADMIN_CLIENT_ID=g6-bootstrap-admin \
             --env KC_BOOTSTRAP_ADMIN_CLIENT_SECRET="${admin_secret}" \
-            "${KEYCLOAK_IMAGE}" start-dev --http-host=127.0.0.1 >/dev/null
+            "${KEYCLOAK_IMAGE}" start-dev --http-enabled=false --https-host=127.0.0.1 \
+              --https-port=8443 --https-certificate-file=/opt/keycloak/conf/g6-keycloak.crt \
+              --https-certificate-key-file=/opt/keycloak/conf/g6-keycloak.key >/dev/null
           curl --fail --retry 60 --retry-all-errors --retry-delay 2 --connect-timeout 5 \
-            http://127.0.0.1:8080/realms/master >/dev/null
+            --insecure https://127.0.0.1:8443/realms/master >/dev/null
       - name: Migrate and start control plane
         working-directory: apps/control-plane
         env:
@@ -77,7 +86,7 @@ jobs:
           HOST: 127.0.0.1
           PORT: 3000
           DATABASE_URL: postgresql://monarque_auth:g6-ci-only-password@127.0.0.1:5432/monarque_auth_g6
-          KEYCLOAK_ISSUER: http://127.0.0.1:8080/realms/monarque-siper-g6
+          KEYCLOAK_ISSUER: https://127.0.0.1:8443/realms/monarque-siper-g6
           AUTH_CONTROL_AUDIENCE: monarque-auth-control-plane
           OUTBOX_WORKER_ENABLED: false
         run: |
@@ -93,7 +102,7 @@ jobs:
       - name: Run G6 synthetic SIPER qualification
         working-directory: poc/g6-siper
         env:
-          KC_BASE_URL: http://127.0.0.1:8080
+          KC_BASE_URL: https://127.0.0.1:8443
           KC_ADMIN_CLIENT_ID: g6-bootstrap-admin
           KC_ADMIN_CLIENT_SECRET: ${{ env.KC_ADMIN_CLIENT_SECRET }}
           CONTROL_PLANE_URL: http://127.0.0.1:3000

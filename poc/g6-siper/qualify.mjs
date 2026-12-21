@@ -215,7 +215,7 @@ async function authorize(browser, client, username, password, scope) {
     code_challenge: challenge,
     code_challenge_method: 'S256',
   })) url.searchParams.set(key, value);
-  const context = await browser.newContext();
+  const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const page = await context.newPage();
   await page.goto(url.toString(), { waitUntil: 'domcontentloaded' });
   if (await page.locator('#username').count()) {
