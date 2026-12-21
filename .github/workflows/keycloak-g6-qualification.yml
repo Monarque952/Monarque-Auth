@@ -65,7 +65,7 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -keyout "$RUNNER_TEMP/g6-keycloak.key" -out "$RUNNER_TEMP/g6-keycloak.crt" \
             -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' >/dev/null 2>&1
-          chmod 600 "$RUNNER_TEMP/g6-keycloak.key"
+          chmod 644 "$RUNNER_TEMP/g6-keycloak.key"
           echo "::add-mask::${admin_secret}"
           echo "KC_ADMIN_CLIENT_SECRET=${admin_secret}" >> "$GITHUB_ENV"
           echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/g6-keycloak.crt" >> "$GITHUB_ENV"
@@ -113,6 +113,7 @@ jobs:
       - name: Report sanitized control-plane diagnostics
         if: failure()
         run: |
+          docker logs auth-g6-keycloak 2>&1 | tail -n 100 || true
           if test -f "$RUNNER_TEMP/control-plane.log"; then
             sed -E 's/(authorization: Bearer|access_token|refresh_token|client_secret|password|secret)[^[:space:]]*/\1=[REDACTED]/gi' "$RUNNER_TEMP/control-plane.log" | tail -n 80
           fi
