@@ -1,10 +1,10 @@
 # Monarque Auth
 
-**État du projet : réalisation G5 limitée, sur la base des décisions architecturales v0.4.**
+**État du projet : G6 technique synthétique PASS ; G7 SIPER réel non exécuté et production NO-GO.**
 
 Monarque Auth est le futur service autonome d'identité, d'authentification et d'accès de **Monarque Group / LTEX**. Il doit être auto-hébergeable, accessible par protocoles ouverts et réutilisable par les applications du groupe et les partenaires expressément autorisés.
 
-> **Le code applicatif G5 est en cours de réalisation et limité au développement local/CI avec des données synthétiques.** Aucun service Auth n'est déployé ou qualifié pour un usage réel. Keycloak a fait l'objet de POC isolés G2; cela ne vaut pas qualification du parcours complet SIPER.
+> **G6 est qualifié techniquement en CI isolée avec des données synthétiques.** Aucun service Auth n'est déployé ou qualifié pour un usage réel ; G7 doit encore être exécuté contre un environnement SIPER autorisé.
 
 ## Stack technologique ratifiée — 31 octobre 2026
 
@@ -12,7 +12,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 - **Control plane : NestJS + TypeScript**, monolithe modulaire propriétaire de gouvernance et des accès globaux.
 - **Persistance : PostgreSQL distinct** pour Keycloak et le control plane.
 - **Premier consommateur : SIPER**, service autonome de gestion du personnel ; MonarQue Investment Circle sera intégré ultérieurement. Les applications consomment Monarque Auth via OIDC/OAuth et ne possèdent pas d'authentification locale concurrente.
-- **Statut de l'exécution :** une base applicative G5 SIPER-first est implémentée et vérifiée en local/CI synthétique (commit de référence `97994a3c109628765832f109d873a3ed4f930651`). Elle n'est pas qualifiée G6, déployée ni approuvée pour un usage réel ou de production ; les gates et essais de sécurité restants demeurent obligatoires.
+- **Statut de l'exécution :** la base Auth SIPER-first est implémentée et G6 est PASS en CI synthétique (`583d7a170c0a9237f08574e44f2b44e592ef5050`). Elle n'est pas déployée ni approuvée pour un usage réel ou de production ; G4, G7 et le Go/No-Go restent obligatoires.
 
 [Décision de ratification de la stack](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md)
 
@@ -74,6 +74,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 - [**Cahier normatif 00–27 : 28 chapitres de travail**](docs/normatif-v1/README.md), avec annexes des API, données, topologie et tests. **Baseline SIPER-first approuvée en G1 le 19/12/2026 ; les preuves G2–G5 restent distinctes.**
 - [**Gate G5 production**](docs/normatif-v1/gates/PHASE_5_GO_NO_GO_PRODUCTION.md) : décision machine-readable, actuellement `NO-GO` tant que G4 et G6 ne sont pas qualifiés.
 - [**Qualification G6 SIPER-first**](docs/normatif-v1/gates/PHASE_6_G6_SIPER_QUALIFICATION.md) : harness isolé humain/M2M et control plane, sans SIPER réel ni données RH.
+- [**Pilote G7 SIPER**](docs/normatif-v1/gates/PHASE_7_G7_SIPER_PILOTE.md) : préflight et matrice de preuves du premier parcours réel, actuellement bloqués par l'autorisation et l'environnement.
 - [Décisions détaillées de produit et budget](docs/14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md).
 - [ADR Full API / VPS mono-hôte / risque OPS-102](docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md).
 - [Gates et échéance indicative antérieure](docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md).
