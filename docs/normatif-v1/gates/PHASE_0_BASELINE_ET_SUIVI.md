@@ -128,3 +128,13 @@ La Phase 0 est considérée clôturée lorsque :
 7. la CI de la modification documentaire passe sur le commit fusionné.
 
 La Phase 1 pourra commencer uniquement après la vérification de cette dernière preuve post-merge.
+
+## 9. Preuve de clôture post-merge
+
+- PR de Phase 0 : [#49](https://github.com/jupi-z/Monarque-Auth/pull/49), fusionnée ;
+- SHA fusionné sur `main` : `965c2b527e3b74c10d578de89880386430d8bf35` (`965c2b5`) ;
+- CI post-merge Specification CI : [run #50763001402](https://github.com/jupi-z/Monarque-Auth/actions/runs/50763001402), PASS ;
+- branche `monarque/phase-0-baseline` : supprimée distante et absente des branches locales ;
+- worktree restant : dépôt principal uniquement, sur `main`, propre.
+
+La Phase 0 est donc clôturée pour la baseline documentaire. La Phase 1 peut commencer sur une nouvelle branche dédiée, sans réutiliser la branche supprimée.
