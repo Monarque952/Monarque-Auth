@@ -69,7 +69,7 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 - [Phase 4 — sécurité, reprise et compatibilité](gates/PHASE_4_OPERATIONAL_READINESS.md) — audit dépendances, SBOM, migration idempotente et sauvegarde/restauration PostgreSQL isolée.
 - [Phase 5 — Go/No-Go production](gates/PHASE_5_GO_NO_GO_PRODUCTION.md) — garde-fou exécutable et décision actuelle `NO-GO` tant que G4/G6 ne sont pas clos.
 - [Phase 6 — qualification G6 SIPER-first](gates/PHASE_6_G6_SIPER_QUALIFICATION.md) — parcours OIDC humain, M2M, grants, refus et suspension sur environnement isolé.
-- [Phase 7 — pilote réel G7 SIPER](gates/PHASE_7_G7_SIPER_PILOTE.md) — préflight, matrice de preuves et blocages d'autorisation/runtime ; aucun pilote exécuté.
+- [Phase 7 — pilote réel G7 SIPER](gates/PHASE_7_G7_SIPER_PILOTE.md) — qualification synthétique mono-hôte partielle ; production NO-GO et preuves complémentaires ouvertes.
 - [Décision de déploiement mono-hôte et OPS-102](../19_DECISION_DEPLOIEMENT_MONOHOTE_ET_OPS102.md) — risque OPS-102 accepté, HA reportée comme évolution recommandée.
 
 ## Matrice des décisions
