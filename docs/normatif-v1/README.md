@@ -67,6 +67,7 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 - [Phase 2 — contrat HTTP et réconciliation outbox](gates/PHASE_2_HTTP_OUTBOX_ET_SUIVI.md) — smoke HTTP, worker applicatif/client et garde-fou secret-store.
 - [Phase 3 — frontière de secrets et provider live](gates/PHASE_3_SECRET_STORE_ET_PROVIDER_LIVE.md) — clients confidentiels, injection externe et test Keycloak éphémère.
 - [Phase 4 — sécurité, reprise et compatibilité](gates/PHASE_4_OPERATIONAL_READINESS.md) — audit dépendances, SBOM, migration idempotente et sauvegarde/restauration PostgreSQL isolée.
+- [Phase 5 — Go/No-Go production](gates/PHASE_5_GO_NO_GO_PRODUCTION.md) — garde-fou exécutable et décision actuelle `NO-GO` tant que G4/G6 ne sont pas clos.
 - [Décision de déploiement mono-hôte et OPS-102](../19_DECISION_DEPLOIEMENT_MONOHOTE_ET_OPS102.md) — risque OPS-102 accepté, HA reportée comme évolution recommandée.
 
 ## Matrice des décisions

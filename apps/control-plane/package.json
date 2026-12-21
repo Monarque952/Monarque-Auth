@@ -12,6 +12,8 @@
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
     "db:migrate": "npm run build && node dist/database/migrate.js",
+    "release:gate": "node scripts/verify-g5-production-gate.mjs",
+    "release:gate:report": "node scripts/verify-g5-production-gate.mjs --report",
     "test": "npm run build && node --test dist/applications/applications.service.test.js dist/auth/access-token-verifier.test.js dist/auth/step-up-guard.test.js dist/config/environment.test.js dist/health/health.controller.test.js dist/http-contract.test.js dist/identities/identities.service.test.js dist/keycloak/keycloak-admin.client.test.js dist/operations/operations.service.test.js dist/outbox/outbox.worker.test.js dist/secrets/oauth-client-secret.store.test.js",
     "test:keycloak": "npm run build && node --test dist/keycloak/keycloak.integration.test.js",
     "test:db": "npm run build && node --test dist/database/postgres.integration.test.js",
