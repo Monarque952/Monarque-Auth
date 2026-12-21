@@ -109,7 +109,8 @@ jobs:
           docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh add-roles \
             -r monarque-control-ci --uid "${service_account_id}" \
             --cclientid realm-management --rolename manage-users \
-            --rolename view-realm --rolename query-users >/dev/null
+            --rolename view-realm --rolename query-users \
+            --rolename query-clients --rolename view-clients --rolename manage-clients >/dev/null
           {
             echo 'KEYCLOAK_TEST_ISSUER=http://127.0.0.1:8080/realms/monarque-control-ci'
             echo 'KEYCLOAK_TEST_CLIENT_ID=control-plane-admin'
