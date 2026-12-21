@@ -106,7 +106,7 @@ jobs:
             -r monarque-control-ci -q username=service-account-control-plane-admin \
             --fields id --format csv --noquotes | tr -d '\r')"
           test -n "${service_account_id}"
-          for role_name in manage-users view-realm query-users query-clients view-clients manage-clients; do
+          for role_name in manage-users view-realm query-users query-clients view-clients manage-clients realm-admin; do
             docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh add-roles \
               -r monarque-control-ci --uid "${service_account_id}" \
               --cclientid realm-management --rolename "${role_name}" >/dev/null
