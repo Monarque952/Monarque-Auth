@@ -22,6 +22,36 @@ interface SyntheticPoolOptions {
   slug?: string | null;
 }
 
+class ClientSyntheticPool {
+  readonly stateUpdates: Array<{ state: string }> = [];
+  readonly clientUpdates: string[] = [];
+  constructor(private readonly row: SyntheticRow, private readonly client: Record<string, unknown>) {}
+
+  async connect() {
+    return {
+      query: async <T = unknown>(text: string): Promise<{ rows: T[] }> => {
+        if (text === 'BEGIN' || text === 'COMMIT' || text === 'ROLLBACK') return { rows: [] as T[] };
+        if (text.includes('SELECT id, event_type, payload_minimal')) return { rows: [this.row] as T[] };
+        return { rows: [] as T[] };
+      },
+      release: () => undefined,
+    };
+  }
+
+  async query<T = unknown>(text: string, values: unknown[] = []): Promise<{ rows: T[] }> {
+    if (text.includes('FROM oauth_client_registration WHERE id')) return { rows: [this.client] as T[] };
+    if (text.includes("SET status = 'active'")) {
+      this.clientUpdates.push(String(values[0]));
+      return { rows: [] as T[] };
+    }
+    if (text.includes("SET state = 'delivered'")) {
+      this.stateUpdates.push({ state: 'delivered' });
+      return { rows: [] as T[] };
+    }
+    return { rows: [] as T[] };
+  }
+}
+
 class SyntheticPool {
   readonly stateUpdates: Array<{ state: string; errorCode?: string; delaySeconds?: number }> = [];
   readonly queries: string[] = [];
@@ -145,4 +175,40 @@ test('disabled worker does not connect to the database', async () => {
 
   assert.equal(await worker.processOnce(), 0);
   assert.equal(connected, false);
+});
+
+test('provisions a public client and marks the registration active after provider success', async () => {
+  const clientRegistrationId = '44444444-4444-4444-8444-444444444444';
+  const pool = new ClientSyntheticPool({
+    id: eventId,
+    event_type: 'client.provision.requested',
+    payload_minimal: { clientRegistrationId },
+    attempts: 0,
+  }, {
+    id: clientRegistrationId,
+    application_id: applicationId,
+    client_id: 'siper-web',
+    client_type: 'public_pkce',
+    grant_type: 'authorization_code',
+    audience: 'siper-api',
+    redirect_uris: ['https://siper.example.test/callback'],
+    status: 'provisioning',
+  });
+  const calls: unknown[] = [];
+  const worker = new OutboxWorker(pool as unknown as Pool, {
+    configuredIssuer: issuer,
+    ensureClient: async (input: unknown) => { calls.push(input); return { id: 'keycloak-client-123' }; },
+  } as unknown as KeycloakAdminClient, true, 1_000);
+
+  assert.equal(await worker.processOnce(), 1);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0], {
+    clientId: 'siper-web',
+    clientType: 'public_pkce',
+    grantType: 'authorization_code',
+    audience: 'siper-api',
+    redirectUris: ['https://siper.example.test/callback'],
+  });
+  assert.deepEqual(pool.clientUpdates, [clientRegistrationId]);
+  assert.deepEqual(pool.stateUpdates, [{ state: 'delivered' }]);
 });

@@ -65,11 +65,10 @@ an event-specific reason code and environment without retaining user-authored
 text.
 
 `POST /control/api/v1/applications/{id}/approve` approves only a pending
-application. `/suspend` suspends an approved or active application. Both
-require the same critical scope, fresh step-up, reason body and idempotency
-key, and write their state change, operation, audit event and outbox event in
-one transaction. Activation remains unavailable until OAuth client lifecycle
-and provisioning checks are implemented.
+application. `/activate` requires an active OAuth client and `/suspend`
+suspends an approved or active application. These commands require the same
+critical scope, fresh step-up, reason body and idempotency key, and write their
+state change, operation, audit event and outbox event in one transaction.
 
 ## Access-token protection
 
@@ -90,9 +89,10 @@ claims. Production configuration requires an HTTPS issuer,
 `AUTH_CONTROL_AUDIENCE` and `DATABASE_URL`.
 
 `KeycloakAdminClient` uses a separate `client_credentials` service client for
-user creation, email-verification actions, enable/disable and session
-revocation. It caches short-lived service tokens, retries one rejected token,
-and maps provider failures without returning raw upstream bodies. Set
+user creation, email-verification actions, enable/disable, session revocation
+and public PKCE client provisioning. It caches short-lived service tokens,
+retries one rejected token, and maps provider failures without returning raw
+upstream bodies. Set
 `KEYCLOAK_ADMIN_CLIENT_ID` and `KEYCLOAK_ADMIN_CLIENT_SECRET` together in the
 process environment; production configuration requires them, and they must
 not be stored in Git or the control-plane database. The optional outbox worker
@@ -106,14 +106,16 @@ does not claim that Keycloak has already applied the change.
 
 OAuth client metadata is readable through the application client page and the
 client detail route. Responses contain no credential material or secret
-reference. Client registration, review and activation remain separate work
-until the approved external secret-store contract is available.
+reference. Public PKCE clients can be provisioned by the outbox worker after
+approval; confidential clients fail closed until the approved external
+secret-store contract is available.
 
 `OUTBOX_WORKER_ENABLED` is `false` by default. When enabled, the worker claims
-only supported identity and grant events, retries transient provider failures
-with a bounded backoff, leases claimed rows for crash recovery, and moves
-exhausted events to `dead_letter`. Unsupported application events remain
-pending for a later consumer.
+identity, application and client lifecycle events, retries transient provider
+failures with a bounded backoff, leases claimed rows for crash recovery, and
+moves exhausted events to `dead_letter`. Local review events are acknowledged
+after their transaction commits; provider effects are limited to client
+provisioning/suspension and application suspension.
 
 Production configuration rejects startup unless the worker is explicitly
 enabled. This is a startup safety guard, not evidence that a live Keycloak

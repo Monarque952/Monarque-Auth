@@ -16,6 +16,14 @@ export interface CreateKeycloakUserInput {
   username?: string | null;
 }
 
+export interface EnsureKeycloakClientInput {
+  clientId: string;
+  clientType: 'confidential_bff' | 'public_pkce' | 'confidential_service';
+  grantType: 'authorization_code' | 'client_credentials';
+  audience: string;
+  redirectUris: readonly string[];
+}
+
 interface RealmRoleRepresentation {
   id?: unknown;
   name?: unknown;
@@ -105,6 +113,48 @@ export class KeycloakAdminClient {
     await this.adminRequest(`users/${this.pathId(userId)}`, { method: 'DELETE' }, [204]);
   }
 
+  async ensureClient(input: EnsureKeycloakClientInput): Promise<{ id: string }> {
+    if (!/^[A-Za-z0-9._:-]{3,128}$/.test(input.clientId) || !/^[A-Za-z0-9._:-]{3,128}$/.test(input.audience)) {
+      throw new ConflictException('Invalid OAuth client reference');
+    }
+    if (input.clientType !== 'public_pkce') {
+      // Confidential credentials must be issued and stored by the approved external secret store.
+      // Refusing here prevents a generated Keycloak secret from becoming inaccessible or lost.
+      throw new ServiceUnavailableException('OAuth client secret store is not configured');
+    }
+    if (input.grantType !== 'authorization_code' || input.redirectUris.length === 0) {
+      throw new ConflictException('Public clients require authorization_code and redirect URIs');
+    }
+    const existing = await this.findClient(input.clientId);
+    if (existing) {
+      await this.updateClient(existing.id, input);
+      return existing;
+    }
+    const response = await this.adminRequest('clients', {
+      method: 'POST',
+      body: JSON.stringify(this.clientRepresentation(input)),
+    }, [201]);
+    const location = response.headers.get('location');
+    if (!location) throw new ServiceUnavailableException('Identity provider returned no client reference');
+    const id = this.referenceFromLocation(location);
+    if (!id) throw new ServiceUnavailableException('Identity provider returned an invalid client reference');
+    return { id };
+  }
+
+  async setClientEnabled(clientId: string, enabled: boolean): Promise<void> {
+    await this.adminRequest(`clients/${this.pathId(clientId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ enabled }),
+    }, [204]);
+  }
+
+  async setClientEnabledByClientId(clientId: string, enabled: boolean): Promise<boolean> {
+    const existing = await this.findClient(clientId);
+    if (!existing) return false;
+    await this.setClientEnabled(existing.id, enabled);
+    return true;
+  }
+
   async setUserEnabled(userId: string, enabled: boolean): Promise<void> {
     await this.adminRequest(`users/${this.pathId(userId)}`, {
       method: 'PUT',
@@ -136,6 +186,51 @@ export class KeycloakAdminClient {
   private pathId(value: string): string {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(value)) throw new ConflictException('Invalid identity reference');
     return encodeURIComponent(value);
+  }
+
+  private async findClient(clientId: string): Promise<{ id: string } | null> {
+    const response = await this.adminRequest(`clients?clientId=${encodeURIComponent(clientId)}`, { method: 'GET' }, [200]);
+    let clients: unknown;
+    try { clients = await response.json(); } catch { throw new ServiceUnavailableException('Identity provider returned an invalid client list'); }
+    if (!Array.isArray(clients)) throw new ServiceUnavailableException('Identity provider returned an invalid client list');
+    const match = clients.find((client) => typeof client === 'object' && client !== null && 'id' in client && 'clientId' in client && client.clientId === clientId);
+    if (!match || typeof match !== 'object' || typeof match.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(match.id)) return null;
+    return { id: match.id };
+  }
+
+  private async updateClient(id: string, input: EnsureKeycloakClientInput): Promise<void> {
+    await this.adminRequest(`clients/${this.pathId(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(this.clientRepresentation(input)),
+    }, [204]);
+  }
+
+  private clientRepresentation(input: EnsureKeycloakClientInput) {
+    return {
+      clientId: input.clientId,
+      enabled: true,
+      protocol: 'openid-connect',
+      publicClient: true,
+      standardFlowEnabled: true,
+      serviceAccountsEnabled: false,
+      directAccessGrantsEnabled: false,
+      redirectUris: [...input.redirectUris],
+      attributes: { 'pkce.code.challenge.method': 'S256' },
+      protocolMappers: [{
+        name: `audience-${input.audience}`,
+        protocol: 'openid-connect',
+        protocolMapper: 'oidc-audience-mapper',
+        consentRequired: false,
+        config: { 'included.client.audience': input.audience, 'access.token.claim': 'true', 'id.token.claim': 'false' },
+      }],
+    };
+  }
+
+  private referenceFromLocation(location: string): string | null {
+    try {
+      const id = new URL(location, `${this.endpoints?.adminRealmUrl ?? 'https://invalid.example'}/`).pathname.split('/').at(-1);
+      return id && /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : null;
+    } catch { return null; }
   }
 
   private async adminRequest(path: string, init: RequestInit, expectedStatuses: readonly number[]) {

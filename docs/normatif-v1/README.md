@@ -64,6 +64,7 @@ Ces pièces constituent la baseline G1 SIPER-first approuvée par le propriétai
 ## Suivi de réalisation
 - [Phase 0 — baseline et matrice de suivi](gates/PHASE_0_BASELINE_ET_SUIVI.md) — commit de référence, périmètre, couverture Full API, exigences SIPAUTH et blocages ouverts.
 - [Phase 1 — implémentation Full API](gates/PHASE_1_FULL_API_IMPLEMENTATION.md) — sept opérations SIPER-first ajoutées, couverture de présence 26/26 et limites de qualification restantes.
+- [Phase 2 — contrat HTTP et réconciliation outbox](gates/PHASE_2_HTTP_OUTBOX_ET_SUIVI.md) — smoke HTTP, worker applicatif/client et garde-fou secret-store.
 - [Décision de déploiement mono-hôte et OPS-102](../19_DECISION_DEPLOIEMENT_MONOHOTE_ET_OPS102.md) — risque OPS-102 accepté, HA reportée comme évolution recommandée.
 
 ## Matrice des décisions

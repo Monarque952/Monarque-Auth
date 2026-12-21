@@ -118,3 +118,59 @@ test('fails closed when service configuration is missing and maps duplicates saf
     ConflictException,
   );
 });
+
+test('provisions a public PKCE client idempotently and can disable it by client id', async () => {
+  const requests: Array<{ url: string; init: RequestInit | undefined }> = [];
+  let existing = false;
+  const fetcher: typeof fetch = async (input, init) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url.endsWith('/protocol/openid-connect/token')) {
+      return new Response(JSON.stringify({ access_token: 'synthetic-service-access-token', expires_in: 300 }), { status: 200 });
+    }
+    if (url.includes('/clients?clientId=siper-web')) {
+      return new Response(JSON.stringify(existing ? [{ id: 'keycloak-client-123', clientId: 'siper-web' }] : []), { status: 200 });
+    }
+    if (url.endsWith('/clients')) {
+      existing = true;
+      return new Response(null, { status: 201, headers: { location: `${url}/keycloak-client-123` } });
+    }
+    return new Response(null, { status: 204 });
+  };
+  const client = new KeycloakAdminClient(configuration, fetcher);
+  const first = await client.ensureClient({
+    clientId: 'siper-web',
+    clientType: 'public_pkce',
+    grantType: 'authorization_code',
+    audience: 'siper-api',
+    redirectUris: ['https://siper.example.test/callback'],
+  });
+  const second = await client.ensureClient({
+    clientId: 'siper-web',
+    clientType: 'public_pkce',
+    grantType: 'authorization_code',
+    audience: 'siper-api',
+    redirectUris: ['https://siper.example.test/callback'],
+  });
+  const disabled = await client.setClientEnabledByClientId('siper-web', false);
+
+  assert.deepEqual(first, { id: 'keycloak-client-123' });
+  assert.deepEqual(second, { id: 'keycloak-client-123' });
+  assert.equal(disabled, true);
+  const createRequest = requests.find((request) => request.url.endsWith('/clients'));
+  assert.ok(createRequest?.init?.body);
+  const representation = JSON.parse(String(createRequest.init.body));
+  assert.equal(representation.publicClient, true);
+  assert.equal(representation.attributes['pkce.code.challenge.method'], 'S256');
+  assert.equal(representation.protocolMappers[0].config['included.client.audience'], 'siper-api');
+  await assert.rejects(
+    client.ensureClient({
+      clientId: 'siper-service',
+      clientType: 'confidential_service',
+      grantType: 'client_credentials',
+      audience: 'siper-api',
+      redirectUris: [],
+    }),
+    ServiceUnavailableException,
+  );
+});

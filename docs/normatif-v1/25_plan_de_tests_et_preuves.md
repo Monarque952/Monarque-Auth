@@ -16,8 +16,8 @@
 ## Scénarios et conditions de refus
 Une identité présente dans Keycloak n'accorde pas à elle seule de droits dans une application. Toute API doit vérifier acteur, audience, scopes et permission; les erreurs doivent échouer sans exposition de secrets, de tokens ni de données d'un autre client. L'interface personnalisée ne doit ni contenir la logique de gouvernance ni être indispensable au bon fonctionnement des services. Les pannes des fournisseurs externes sont journalisées et traitées selon stratégie fail-closed lorsque l'action exige une preuve fraîche.
 
-## Vérification attendue (non exécutée)
-TST-T01: matrice 100% scénarios de sécurité bloquants tracés; TST-T02: tests API sans GUI; TST-T03: restauration mesurée; TST-T04: iOS explicitement non revendiqué.
+## Vérification attendue et état Phase 2
+TST-T01: matrice 100% scénarios de sécurité bloquants tracés — encore ouverte. TST-T02: smoke HTTP des opérations Full API sans GUI — PASS synthétique en Phase 2, qualification provider/G6 encore ouverte. TST-T03: restauration mesurée — non exécutée. TST-T04: iOS explicitement non revendiqué.
 
 ## Limites / décisions encore à prouver
 Le recentrage SIPER-first ne dispense ni de tests G6 ni de la règle OPS-102.
