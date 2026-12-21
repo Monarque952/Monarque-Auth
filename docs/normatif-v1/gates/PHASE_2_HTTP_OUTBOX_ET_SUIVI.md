@@ -23,7 +23,7 @@
 | Keycloak Admin REST client public PKCE | PASS — test synthétique idempotent |
 | Worker outbox provisioning client public | PASS — test synthétique avec transition vers `active` |
 | Keycloak réel et PostgreSQL réel | CI à exécuter sur le SHA de la PR |
-| Parcours humain/M2M SIPER complet | G6 requis, NON EXÉCUTÉ |
+| Parcours humain/M2M SIPER complet | PASS synthétique G6 — CI `50840130303`; G7 réel reste différé |
 
 ## Limites résiduelles
 

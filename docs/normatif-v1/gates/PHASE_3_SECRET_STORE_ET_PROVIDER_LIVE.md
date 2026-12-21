@@ -22,7 +22,7 @@
 | Secret-store absent/malformé | PASS — refus fail-closed |
 | Worker public + service confidentiel | PASS — fixtures synthétiques |
 | Keycloak Admin REST provider éphémère | à confirmer par CI sur le SHA de la PR |
-| Émission/validation réelle de tokens SIPER | G6 requis, NON EXÉCUTÉ |
+| Émission/validation réelle de tokens SIPER | PASS synthétique G6 — CI `50840130303`; G7 réel reste différé |
 
 ## Limites résiduelles
 
