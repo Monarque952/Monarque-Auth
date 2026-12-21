@@ -162,7 +162,7 @@ test('provisions a public PKCE client idempotently and can disable it by client 
   const representation = JSON.parse(String(createRequest.init.body));
   assert.equal(representation.publicClient, true);
   assert.equal(representation.attributes['pkce.code.challenge.method'], 'S256');
-  assert.equal(representation.protocolMappers[0].config['included.client.audience'], 'siper-api');
+  assert.equal(representation.protocolMappers[0].config['included.custom.audience'], 'siper-api');
   await assert.rejects(
     client.ensureClient({
       clientId: 'siper-service',
@@ -173,4 +173,31 @@ test('provisions a public PKCE client idempotently and can disable it by client 
     }),
     ServiceUnavailableException,
   );
+});
+
+test('sends a confidential service secret only to Keycloak and never returns it', async () => {
+  const requests: Array<{ url: string; init: RequestInit | undefined }> = [];
+  const client = new KeycloakAdminClient(configuration, async (input, init) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url.endsWith('/protocol/openid-connect/token')) return new Response(JSON.stringify({ access_token: 'synthetic-service-token-123', expires_in: 300 }), { status: 200 });
+    if (url.includes('/clients?clientId=siper-service')) return new Response('[]', { status: 200 });
+    if (url.endsWith('/clients')) return new Response(null, { status: 201, headers: { location: `${url}/keycloak-client-service` } });
+    return new Response(null, { status: 204 });
+  });
+  const result = await client.ensureClient({
+    clientId: 'siper-service',
+    clientType: 'confidential_service',
+    grantType: 'client_credentials',
+    audience: 'siper-api',
+    redirectUris: [],
+    clientSecret: 'synthetic-service-secret-123',
+  });
+  assert.deepEqual(result, { id: 'keycloak-client-service' });
+  const createRequest = requests.find((request) => request.url.endsWith('/clients'));
+  assert.ok(createRequest?.init?.body);
+  const representation = JSON.parse(String(createRequest.init.body));
+  assert.equal(representation.publicClient, false);
+  assert.equal(representation.serviceAccountsEnabled, true);
+  assert.equal(representation.secret, 'synthetic-service-secret-123');
 });

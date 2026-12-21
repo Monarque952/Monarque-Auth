@@ -52,6 +52,52 @@ test('Keycloak Admin REST adapter performs the synthetic identity lifecycle', {
   }
 });
 
+test('Keycloak Admin REST adapter provisions and updates synthetic OAuth clients', {
+  skip: !issuer || !clientId || !clientSecret,
+}, async () => {
+  if (!issuer || !clientId || !clientSecret) return;
+  const endpoints = parseIssuer(issuer);
+  const client = new KeycloakAdminClient({ issuer, clientId, clientSecret });
+  const publicClientId = `synthetic-web-${Date.now()}`;
+  const serviceClientId = `synthetic-service-${Date.now()}`;
+  const createdIds: string[] = [];
+  try {
+    const publicClient = await client.ensureClient({
+      clientId: publicClientId,
+      clientType: 'public_pkce',
+      grantType: 'authorization_code',
+      audience: 'siper-api',
+      redirectUris: ['https://siper.example.test/callback'],
+    });
+    createdIds.push(publicClient.id);
+    const updatedPublic = await client.ensureClient({
+      clientId: publicClientId,
+      clientType: 'public_pkce',
+      grantType: 'authorization_code',
+      audience: 'siper-api',
+      redirectUris: ['https://siper.example.test/callback'],
+    });
+    assert.equal(updatedPublic.id, publicClient.id);
+    await client.setClientEnabled(publicClient.id, false);
+    await client.setClientEnabled(publicClient.id, true);
+
+    const serviceClient = await client.ensureClient({
+      clientId: serviceClientId,
+      clientType: 'confidential_service',
+      grantType: 'client_credentials',
+      audience: 'siper-api',
+      redirectUris: [],
+      clientSecret: 'synthetic-service-secret-123',
+    });
+    createdIds.push(serviceClient.id);
+    assert.match(serviceClient.id, /^[A-Za-z0-9_-]{1,128}$/);
+  } finally {
+    for (const id of createdIds) {
+      await adminRequest(endpoints, clientId, clientSecret, `clients/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    }
+  }
+});
+
 function parseIssuer(value: string) {
   const url = new URL(value);
   const match = /^\/realms\/([^/]+)\/?$/.exec(url.pathname);

@@ -22,6 +22,8 @@ export interface EnsureKeycloakClientInput {
   grantType: 'authorization_code' | 'client_credentials';
   audience: string;
   redirectUris: readonly string[];
+  allowedScopes?: readonly string[];
+  clientSecret?: string | null;
 }
 
 interface RealmRoleRepresentation {
@@ -117,13 +119,14 @@ export class KeycloakAdminClient {
     if (!/^[A-Za-z0-9._:-]{3,128}$/.test(input.clientId) || !/^[A-Za-z0-9._:-]{3,128}$/.test(input.audience)) {
       throw new ConflictException('Invalid OAuth client reference');
     }
-    if (input.clientType !== 'public_pkce') {
-      // Confidential credentials must be issued and stored by the approved external secret store.
+    if (input.clientType === 'public_pkce') {
+      if (input.grantType !== 'authorization_code' || input.redirectUris.length === 0) {
+        throw new ConflictException('Public clients require authorization_code and redirect URIs');
+      }
+    } else if (typeof input.clientSecret !== 'string' || input.clientSecret.length < 16 || input.clientSecret.length > 512) {
+      // Confidential credentials must be supplied by the approved external secret store.
       // Refusing here prevents a generated Keycloak secret from becoming inaccessible or lost.
       throw new ServiceUnavailableException('OAuth client secret store is not configured');
-    }
-    if (input.grantType !== 'authorization_code' || input.redirectUris.length === 0) {
-      throw new ConflictException('Public clients require authorization_code and redirect URIs');
     }
     const existing = await this.findClient(input.clientId);
     if (existing) {
@@ -206,22 +209,26 @@ export class KeycloakAdminClient {
   }
 
   private clientRepresentation(input: EnsureKeycloakClientInput) {
+    const confidential = input.clientType !== 'public_pkce';
     return {
       clientId: input.clientId,
       enabled: true,
       protocol: 'openid-connect',
-      publicClient: true,
-      standardFlowEnabled: true,
-      serviceAccountsEnabled: false,
+      publicClient: !confidential,
+      clientAuthenticatorType: confidential ? 'client-secret' : undefined,
+      secret: confidential ? input.clientSecret : undefined,
+      standardFlowEnabled: input.grantType === 'authorization_code',
+      serviceAccountsEnabled: input.grantType === 'client_credentials',
       directAccessGrantsEnabled: false,
       redirectUris: [...input.redirectUris],
+      optionalClientScopes: (input.allowedScopes ?? []).filter((scope) => scope.startsWith('siper:')),
       attributes: { 'pkce.code.challenge.method': 'S256' },
       protocolMappers: [{
         name: `audience-${input.audience}`,
         protocol: 'openid-connect',
         protocolMapper: 'oidc-audience-mapper',
         consentRequired: false,
-        config: { 'included.client.audience': input.audience, 'access.token.claim': 'true', 'id.token.claim': 'false' },
+        config: { 'included.custom.audience': input.audience, 'access.token.claim': 'true', 'id.token.claim': 'false' },
       }],
     };
   }

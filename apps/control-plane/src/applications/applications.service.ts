@@ -343,7 +343,7 @@ export class ApplicationsService {
       if (!application.rows[0]) throw new NotFoundException();
       if (application.rows[0].status !== 'approved' && application.rows[0].status !== 'active') throw new ConflictException('Application state does not allow client registration');
       const clientId = randomUUID();
-      const credentialRef = parsed.data.clientType === 'public_pkce' ? null : `pending://oauth-client/${clientId}`;
+      const credentialRef = parsed.data.clientType === 'public_pkce' ? null : `env://oauth-client/${parsed.data.clientId}`;
       const created = await client.query<OAuthClientRow>(
         `INSERT INTO oauth_client_registration
            (id, application_id, client_id, client_type, grant_type, audience, redirect_uris, allowed_scopes, sector_identifier_uri, status, credential_secret_ref, created_by)
