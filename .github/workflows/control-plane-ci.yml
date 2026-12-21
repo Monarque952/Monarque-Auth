@@ -106,11 +106,11 @@ jobs:
             -r monarque-control-ci -q username=service-account-control-plane-admin \
             --fields id --format csv --noquotes | tr -d '\r')"
           test -n "${service_account_id}"
-          docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh add-roles \
-            -r monarque-control-ci --uid "${service_account_id}" \
-            --cclientid realm-management --rolename manage-users \
-            --rolename view-realm --rolename query-users \
-            --rolename query-clients --rolename view-clients --rolename manage-clients >/dev/null
+          for role_name in manage-users view-realm query-users query-clients view-clients manage-clients; do
+            docker exec "${container_id}" /opt/keycloak/bin/kcadm.sh add-roles \
+              -r monarque-control-ci --uid "${service_account_id}" \
+              --cclientid realm-management --rolename "${role_name}" >/dev/null
+          done
           {
             echo 'KEYCLOAK_TEST_ISSUER=http://127.0.0.1:8080/realms/monarque-control-ci'
             echo 'KEYCLOAK_TEST_CLIENT_ID=control-plane-admin'
