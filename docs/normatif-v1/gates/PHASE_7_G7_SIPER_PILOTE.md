@@ -33,7 +33,8 @@ VPS mono-hôte, sans donnée réelle :
 - parcours humain Authorization Code + PKCE S256 puis `GET /organization` et
   `GET /employees` : 200 ; parcours service `client_credentials` : token émis,
   sans claims RH, puis refus métier 403 faute de membership ; token invalide :
-  401.
+  401 ; avec un second tenant synthétique, le même token est refusé 403 et la
+  désactivation temporaire du membership local est refusée 403, puis restaurée.
 
 ## Préconditions bloquantes
 
@@ -61,9 +62,9 @@ VPS mono-hôte, sans donnée réelle :
 | G7-03 | Backend `client_credentials` | client confidentiel dédié, `siper:service`, `aud=siper-api`, aucun claim humain/RH | PASS — claims contrôlés, membership métier refusé 403 |
 | G7-04 | Rejets négatifs | mauvais client, issuer, audience, scope, redirect, PKCE et ID token refusés | PARTIEL — token invalide 401 et service sans membership 403 ; matrice complète à compléter |
 | G7-05 | Rotation JWKS | ancien token vérifiable selon la politique, nouvelle clé observée, aucune clé privée exposée | OUVERT — rotation non exécutée |
-| G7-06 | Révocation et suspension | grant SIPER, identité Auth, expiration et membership local testés avec fenêtre résiduelle observée | OUVERT — fenêtre résiduelle et suspension à mesurer |
+| G7-06 | Révocation et suspension | grant SIPER, identité Auth, expiration et membership local testés avec fenêtre résiduelle observée | PARTIEL — suspension du membership local : 403 puis restauration ; fenêtre de révocation/expiration et suspension de l'identité Auth restent à mesurer |
 | G7-07 | Bootstrap SIPER | organisation et premier membership créés par le workflow de confiance, sans secret dans Git | PASS — bootstrap synthétique exécuté hors dépôt |
-| G7-08 | Parcours E2E jetable | navigateur humain puis API SIPER, résolution `(issuer, subject)`, organisation/établissement/permission et refus cross-tenant | PASS PARTIEL — parcours mono-tenant 200 et refus service 403 ; cross-tenant à compléter |
+| G7-08 | Parcours E2E jetable | navigateur humain puis API SIPER, résolution `(issuer, subject)`, organisation/établissement/permission et refus cross-tenant | PASS — parcours mono-tenant 200, refus service 403 et refus cross-tenant 403 ; fixtures restaurées |
 
 ## Procédure de sortie
 
@@ -77,10 +78,10 @@ supprime aucune des autres conditions.
 ## Décision actuelle
 
 G6 est PASS techniquement en synthétique. Le sous-ensemble G7 mono-hôte est
-exécuté et documenté avec des fixtures synthétiques, mais G7 n'est pas encore
-complet : rotation JWKS, fenêtre de révocation/suspension et cross-tenant
-restent à qualifier. Aucun compte réel, aucune donnée RH réelle et aucun trafic
-commercial ne sont autorisés. Le Go/No-Go production reste **NO-GO** tant que G4,
-la restauration, l'exploitation et ces preuves complémentaires ne sont pas
-acceptés séparément. OPS-102 reste un risque mono-hôte accepté et recommandé,
-pas un blocage à lui seul.
+exécuté et documenté avec des fixtures synthétiques ; G7 reste partiel pour la
+rotation JWKS et la mesure de la fenêtre de révocation/expiration et de la
+suspension de l'identité Auth. Aucun compte réel, aucune donnée RH réelle et
+aucun trafic commercial ne sont autorisés. Le Go/No-Go production reste
+**NO-GO** tant que G4, la restauration, l'exploitation et ces preuves
+complémentaires ne sont pas acceptés séparément. OPS-102 reste un risque
+mono-hôte accepté et recommandé, pas un blocage à lui seul.
