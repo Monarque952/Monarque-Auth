@@ -56,7 +56,7 @@ OPS-102 reste techniquement non satisfaite et constitue un risque G4 accepté. S
 | G6 | NON EXÉCUTÉ | Qualification complète du contrat SIPER à produire |
 | G7 | DIFFÉRÉ | Premier parcours SIPER réel après G6 |
 
-## 4. Couverture du contrat Full API
+## 4. Couverture du contrat Full API (snapshot de clôture Phase 0)
 
 Le contrat OpenAPI candidat contient 26 opérations. Le control plane expose actuellement 19 routes.
 
@@ -77,7 +77,7 @@ Le contrat OpenAPI candidat contient 26 opérations. Le control plane expose act
 - `POST /clients/{clientRegistrationId}/approve` ;
 - `POST /clients/{clientRegistrationId}/suspend`.
 
-La couverture de présence des routes est donc de **19/26 = 73,1 %**. Cette mesure ne remplace pas la qualification fonctionnelle : les routes présentes doivent encore être testées en HTTP avec des tokens Keycloak synthétiques.
+La couverture de présence de la baseline Phase 0 était donc de **19/26 = 73,1 %**. Ce chiffre est un snapshot historique ; la Phase 1 l'a porté à 26/26. Cette mesure ne remplace pas la qualification fonctionnelle : toutes les routes doivent encore être testées en HTTP avec des tokens Keycloak synthétiques.
 
 ## 5. Matrice SIPER-first
 
@@ -90,7 +90,7 @@ La couverture de présence des routes est donc de **19/26 = 73,1 %**. Cette mesu
 | SIPAUTH-005 identité globale/suspension | IN_PROGRESS | routes de suspension et worker synthétique | worker live et vérification E2E |
 | SIPAUTH-006 autorisation locale SIPER | IN_PROGRESS | frontière Auth/SIPER documentée | G6 avec fixtures d'autorisation et refus négatifs |
 | SIPAUTH-007 M2M `siper:service` | IN_PROGRESS | POC G2 | émission/validation dans le control plane et rotation |
-| SIPAUTH-008 Full API headless | IN_PROGRESS | 19/26 routes, guards, audit, idempotence | 7 routes et matrice HTTP complète |
+| SIPAUTH-008 Full API headless | IN_PROGRESS | 26/26 routes, guards, audit, idempotence | matrice HTTP complète et preuve G6 |
 | SIPAUTH-009 sauvegarde/restauration/révocation | BLOCKED | éléments G4 documentaires | restauration représentative et mesures avant toute donnée réelle |
 
 ## 6. Preuves techniques contrôlées
@@ -127,7 +127,7 @@ La Phase 0 est considérée clôturée lorsque :
 6. aucune branche ou worktree historique inutile n'est conservé ;
 7. la CI de la modification documentaire passe sur le commit fusionné.
 
-La Phase 1 pourra commencer uniquement après la vérification de cette dernière preuve post-merge.
+La Phase 1 documentaire est clôturée ; l'implémentation Full API correspondante est suivie dans [PHASE_1_FULL_API_IMPLEMENTATION.md](PHASE_1_FULL_API_IMPLEMENTATION.md). La qualification HTTP/G6 reste distincte.
 
 ## 9. Preuve de clôture post-merge
 

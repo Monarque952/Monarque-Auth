@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import type { DatabasePool } from '../database/database.module.js';
 import { decodePageCursor, encodePageCursor, parsePageLimit } from '../database/page-cursor.js';
 import { IdentitiesService } from './identities.service.js';
@@ -50,4 +50,19 @@ test('fails closed for missing database and maps absent identities to 404', asyn
 
   const absent = serviceWithQuery(async () => ({ rows: [] }));
   await assert.rejects(absent.get(rows[0]!.id), NotFoundException);
+});
+
+test('validates identity provisioning and fails closed without a configured provider', async () => {
+  const service = new IdentitiesService(null);
+  const principal = {
+    issuer: 'https://auth.example.test/realms/monarque-dev',
+    subject: 'synthetic-subject',
+    scopes: ['auth:control:critical'],
+  };
+  await assert.rejects(service.provision({}, principal, 'synthetic-idempotency-key-0001'), UnprocessableEntityException);
+  await assert.rejects(service.provision({
+    email: 'synthetic@example.test',
+    username: 'synthetic-user',
+    reason: 'Synthetic identity provisioning for contract coverage',
+  }, principal, 'synthetic-idempotency-key-0001'), ServiceUnavailableException);
 });
