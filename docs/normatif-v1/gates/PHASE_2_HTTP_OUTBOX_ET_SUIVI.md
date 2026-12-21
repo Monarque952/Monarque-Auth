@@ -27,4 +27,4 @@
 
 ## Limites résiduelles
 
-Le secret-store OAuth confidentiel, la délivrabilité SMTP, la restauration, la charge, la qualification du parcours SIPER et les essais de panne restent des preuves G4/G6 distinctes. OPS-102 reste une évolution HA recommandée mais ne bloque pas seule le déploiement mono-hôte autorisé ; aucune autre exigence de sécurité ou d'exploitation n'est levée par cette phase.
+Le secret-store OAuth confidentiel est traité par la Phase 3 avec une frontière process-bound remplaçable ; la délivrabilité SMTP, la restauration, la charge, la qualification du parcours SIPER et les essais de panne restent des preuves G4/G6 distinctes. OPS-102 reste une évolution HA recommandée mais ne bloque pas seule le déploiement mono-hôte autorisé ; aucune autre exigence de sécurité ou d'exploitation n'est levée par cette phase.

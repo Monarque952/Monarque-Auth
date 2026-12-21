@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nest
 import type { PoolClient } from 'pg';
 import { DATABASE_POOL, type DatabasePool } from '../database/database.module.js';
 import { KeycloakAdminClient } from '../keycloak/keycloak-admin.client.js';
+import { OAuthClientSecretStore } from '../secrets/oauth-client-secret.store.js';
 
 interface OutboxRow {
   id: string;
@@ -18,6 +19,8 @@ interface ClientOutboxRow {
   grant_type: 'authorization_code' | 'client_credentials';
   audience: string;
   redirect_uris: unknown;
+  allowed_scopes: unknown;
+  credential_secret_ref: string | null;
   status: 'draft' | 'pending_review' | 'approved' | 'provisioning' | 'active' | 'suspended' | 'retired';
 }
 
@@ -50,6 +53,7 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
     private readonly keycloak: KeycloakAdminClient,
     private readonly enabled: boolean,
     private readonly pollMs: number,
+    private readonly secretStore: OAuthClientSecretStore | null = null,
   ) {}
 
   onModuleInit() {
@@ -179,7 +183,7 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
     if (!clientRegistrationId) throw new Error('invalid_client_payload');
     const result = await this.pool!.query<ClientOutboxRow>(
       `SELECT id, application_id, client_id, client_type, grant_type, audience,
-              redirect_uris, status
+              redirect_uris, allowed_scopes, credential_secret_ref, status
        FROM oauth_client_registration WHERE id = $1::uuid`, [clientRegistrationId],
     );
     const client = result.rows[0];
@@ -190,12 +194,21 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
       const redirectUris = Array.isArray(client.redirect_uris)
         ? client.redirect_uris.filter((value): value is string => typeof value === 'string')
         : [];
+      const clientSecret = client.client_type === 'public_pkce'
+        ? null
+        : this.secretStore?.get(client.credential_secret_ref) ?? null;
+      if (client.client_type !== 'public_pkce' && !clientSecret) throw new Error('secret_store_not_configured');
+      const allowedScopes = Array.isArray(client.allowed_scopes)
+        ? client.allowed_scopes.filter((value): value is string => typeof value === 'string')
+        : [];
       await this.keycloak.ensureClient({
         clientId: client.client_id,
         clientType: client.client_type,
         grantType: client.grant_type,
         audience: client.audience,
         redirectUris,
+        allowedScopes,
+        clientSecret,
       });
       await this.pool!.query(
         `UPDATE oauth_client_registration SET status = 'active', revision = revision + 1, updated_at = now()

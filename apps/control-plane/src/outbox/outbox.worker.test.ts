@@ -192,6 +192,8 @@ test('provisions a public client and marks the registration active after provide
     grant_type: 'authorization_code',
     audience: 'siper-api',
     redirect_uris: ['https://siper.example.test/callback'],
+    allowed_scopes: ['openid', 'siper:access'],
+    credential_secret_ref: null,
     status: 'provisioning',
   });
   const calls: unknown[] = [];
@@ -208,7 +210,43 @@ test('provisions a public client and marks the registration active after provide
     grantType: 'authorization_code',
     audience: 'siper-api',
     redirectUris: ['https://siper.example.test/callback'],
+    allowedScopes: ['openid', 'siper:access'],
+    clientSecret: null,
   });
+  assert.deepEqual(pool.clientUpdates, [clientRegistrationId]);
+  assert.deepEqual(pool.stateUpdates, [{ state: 'delivered' }]);
+});
+
+test('provisions a confidential service only from the external secret boundary', async () => {
+  const clientRegistrationId = '55555555-5555-4555-8555-555555555555';
+  const secretReference = 'env://oauth-client/siper-service';
+  const pool = new ClientSyntheticPool({
+    id: eventId,
+    event_type: 'client.provision.requested',
+    payload_minimal: { clientRegistrationId },
+    attempts: 0,
+  }, {
+    id: clientRegistrationId,
+    application_id: applicationId,
+    client_id: 'siper-service',
+    client_type: 'confidential_service',
+    grant_type: 'client_credentials',
+    audience: 'siper-api',
+    redirect_uris: [],
+    allowed_scopes: ['siper:service'],
+    credential_secret_ref: secretReference,
+    status: 'provisioning',
+  });
+  let receivedSecret: unknown;
+  const worker = new OutboxWorker(pool as unknown as Pool, {
+    configuredIssuer: issuer,
+    ensureClient: async (input: { clientSecret?: string | null }) => { receivedSecret = input.clientSecret; return { id: 'keycloak-client-456' }; },
+  } as unknown as KeycloakAdminClient, true, 1_000, {
+    get: (reference: string) => reference === secretReference ? 'synthetic-service-secret-123' : null,
+  } as never);
+
+  assert.equal(await worker.processOnce(), 1);
+  assert.equal(receivedSecret, 'synthetic-service-secret-123');
   assert.deepEqual(pool.clientUpdates, [clientRegistrationId]);
   assert.deepEqual(pool.stateUpdates, [{ state: 'delivered' }]);
 });

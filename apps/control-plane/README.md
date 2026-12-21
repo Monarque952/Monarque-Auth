@@ -108,7 +108,10 @@ OAuth client metadata is readable through the application client page and the
 client detail route. Responses contain no credential material or secret
 reference. Public PKCE clients can be provisioned by the outbox worker after
 approval; confidential clients fail closed until the approved external
-secret-store contract is available.
+secret-store contract is available. The development/CI adapter accepts an
+injected `OAUTH_CLIENT_SECRETS_JSON` map from credential reference to secret;
+production must replace that process-bound source with the approved secret
+manager and rotation procedure.
 
 `OUTBOX_WORKER_ENABLED` is `false` by default. When enabled, the worker claims
 identity, application and client lifecycle events, retries transient provider
