@@ -1,6 +1,6 @@
 # G4 — Registre des preuves d'exploitation et points bloquants
 
-**État : BLOQUÉ — inventaire documentaire seulement, aucune qualification d'hébergement.** Dernière revue : 20 décembre 2026. Aucun service Auth applicatif n'a été installé ni redémarré. Le seul déploiement distant est le vhost Nginx dédié et son certificat TLS pour `auth.monarquegrp.com`; il ne comporte aucun upstream Auth et retourne volontairement `503 not_deployed`. Le cache BuildKit inutilisé a également été supprimé, sans supprimer d'image, conteneur ou volume.
+**État : PARTIEL — preuves CI et inventaire hôte actualisés, aucune qualification de production.** Dernière revue : 21 décembre 2026. Aucun service Auth applicatif n'a été installé ni redémarré. Le seul déploiement distant est le vhost Nginx dédié et son certificat TLS pour `auth.monarquegrp.com`; il ne comporte aucun upstream Auth et retourne volontairement `503 not_deployed`. Le cache BuildKit inutilisé a également été supprimé, sans supprimer d'image, conteneur ou volume. La Phase 4 prouve maintenant en CI une sauvegarde/restauration PostgreSQL isolée, un audit npm et un SBOM; ces preuves ne remplacent pas une restauration du VPS ou une recette SMTP réelle.
 
 ## Faits décidés et limites de preuve
 
@@ -18,6 +18,7 @@
 | Reprise | hPanel liste deux sauvegardes automatiques hebdomadaires datées des 20/12 et 12/12, stockées aux Pays-Bas; taille 83,52 et 82,22 Go; estimation fournisseur de restauration 2 h 46. G2 a restauré PostgreSQL Keycloak dans un runner jetable, même version. | Les sauvegardes hPanel portent sur le VPS complet et ne prouvent pas une restauration applicative cohérente. L'estimation de 2 h 46 dépasse RTO 60 min; chiffrement, test réel, copie sous contrôle Auth, RPO 15 min et rollback applicatif : NON PROUVÉS. Option quotidienne affichée à 6 USD/mois, non activée. |
 | Sécurité/runbooks | Contrats et contrôles sont spécifiés dans le cahier SIPER-first. | Threat model opérationnel, gestion des secrets, MFA admin réel, segmentation, rotation, réponse incident et runbooks : NON ACCEPTÉS sur l'hôte. |
 | SLO et charge | Cibles historiques 99,9 %, RPO 15 min, RTO 60 min. | Charge/contension/failover non testés; l'estimation hPanel de 2 h 46 ne respecte pas RTO 60 min. Aucune cible n'est garantie. |
+| Phase 4 CI | Audit npm sans vulnérabilité haute/critique, SBOM CycloneDX, migration idempotente et dump/restauration PostgreSQL sur base jetable isolée. | Preuve reproductible dans Auth control plane CI; ne mesure pas le VPS Hostinger, SMTP, la charge ni un RPO/RTO de production. |
 
 ## Risques ouverts requis pour G4
 
@@ -33,6 +34,6 @@
 
 ## Conditions de sortie G4
 
-Compléter l'inventaire vhosts, Docker/forwarding, pics et capacité; attester contrats/coûts et politique de sauvegarde; définir DNS/TLS, boîte SMTP et politique SPF/DKIM/DMARC par cible; tester une restauration représentative et mesurer RPO/RTO; documenter juridiction/rétention, secrets, runbooks et incidents; faire accepter explicitement le risque OPS-102 dans la matrice résiduelle. Les preuves actuelles ne permettent toujours pas de fermer G4 ni d'autoriser des données réelles; OPS-102 seule ne devra plus être utilisée comme motif de blocage après cette acceptation.
+Compléter l'inventaire vhosts, Docker/forwarding, pics et capacité; attester contrats/coûts et politique de sauvegarde; définir DNS/TLS, boîte SMTP et politique SPF/DKIM/DMARC par cible; restaurer les deux bases et mesurer RPO/RTO sur un hôte isolé; documenter juridiction/rétention, secrets, runbooks et incidents; faire accepter explicitement le risque OPS-102 dans la matrice résiduelle. La preuve CI de Phase 4 ferme uniquement le volet synthétique de sauvegarde/restauration; les preuves actuelles ne permettent toujours pas de fermer G4 ni d'autoriser des données réelles; OPS-102 seule ne devra plus être utilisée comme motif de blocage après cette acceptation.
 
 **Actions distantes limitées :** suppression antérieure du cache BuildKit inutilisé, puis ajout isolé du vhost Nginx `auth.monarquegrp.com` et émission de son certificat Let’s Encrypt; `nginx -t` et le reload ont réussi. Aucun workload, image, volume, base, règle réseau ou donnée n'a été modifié. Le vhost retourne `503 not_deployed` tant que l'upstream Auth n'est pas qualifié. Le résultat G4 reste BLOQUÉ jusqu'aux preuves restantes.
