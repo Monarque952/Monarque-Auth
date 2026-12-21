@@ -1,0 +1,46 @@
+name: Auth deployment assets CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/deployment-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/deployment-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployment-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate compose and build control plane image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate compose interpolation
+        env:
+          AUTH_DB_NAME: monarque_auth_ci
+          AUTH_DB_USER: monarque_auth
+          AUTH_DB_PASSWORD: ci-only-password
+          KEYCLOAK_DB_USER: keycloak
+          KEYCLOAK_DB_PASSWORD: ci-only-password
+          KEYCLOAK_ADMIN_USERNAME: kc-bootstrap
+          KEYCLOAK_ADMIN_PASSWORD: ci-only-password
+          KEYCLOAK_ISSUER: https://auth.example.test/realms/monarque-siper-g7
+          KEYCLOAK_ADMIN_CLIENT_ID: kc-admin-api
+          KEYCLOAK_ADMIN_CLIENT_SECRET: ci-only-secret
+          AUTH_CONTROL_AUDIENCE: auth-control-plane
+        run: docker compose -f deploy/compose.auth.yaml config --quiet
+      - name: Build control plane image
+        run: docker build --file deploy/control-plane.Dockerfile --tag monarque-auth-control-plane:ci apps/control-plane

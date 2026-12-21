@@ -1,0 +1,112 @@
+name: monarque-auth
+
+services:
+  auth-db:
+    image: postgres:16.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:?AUTH_DB_NAME is required}
+      POSTGRES_USER: ${AUTH_DB_USER:?AUTH_DB_USER is required}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD is required}
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [auth]
+
+  keycloak-db:
+    image: postgres:16.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: ${KEYCLOAK_DB_USER:?KEYCLOAK_DB_USER is required}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD is required}
+    volumes:
+      - keycloak_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [auth]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+    restart: unless-stopped
+    command: ["start", "--optimized", "--http-enabled=true", "--http-port=8080", "--proxy-headers=xforwarded", "--hostname=https://auth.monarquegrp.com"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:?KEYCLOAK_DB_USER is required}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD is required}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?KEYCLOAK_ADMIN_USERNAME is required}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is required}
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8180:8080"
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    networks: [auth]
+
+  auth-migrate:
+    build:
+      context: ../apps/control-plane
+      dockerfile: ../../deploy/control-plane.Dockerfile
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      HOST: 127.0.0.1
+      PORT: 3000
+      DATABASE_URL: postgresql://${AUTH_DB_USER}:${AUTH_DB_PASSWORD}@auth-db:5432/${AUTH_DB_NAME}
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:?KEYCLOAK_ISSUER is required}
+      KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:?KEYCLOAK_ADMIN_CLIENT_ID is required}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?KEYCLOAK_ADMIN_CLIENT_SECRET is required}
+      AUTH_CONTROL_AUDIENCE: ${AUTH_CONTROL_AUDIENCE:?AUTH_CONTROL_AUDIENCE is required}
+      OUTBOX_WORKER_ENABLED: "false"
+    extra_hosts:
+      - "auth.monarquegrp.com:host-gateway"
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    networks: [auth]
+    command: ["node", "dist/database/migrate.js"]
+
+  control-plane:
+    build:
+      context: ../apps/control-plane
+      dockerfile: ../../deploy/control-plane.Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgresql://${AUTH_DB_USER}:${AUTH_DB_PASSWORD}@auth-db:5432/${AUTH_DB_NAME}
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:?KEYCLOAK_ISSUER is required}
+      KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:?KEYCLOAK_ADMIN_CLIENT_ID is required}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?KEYCLOAK_ADMIN_CLIENT_SECRET is required}
+      AUTH_CONTROL_AUDIENCE: ${AUTH_CONTROL_AUDIENCE:?AUTH_CONTROL_AUDIENCE is required}
+      OUTBOX_WORKER_ENABLED: "true"
+      OUTBOX_WORKER_POLL_MS: "5000"
+    extra_hosts:
+      - "auth.monarquegrp.com:host-gateway"
+    ports:
+      - "127.0.0.1:3100:3000"
+    depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
+    networks: [auth]
+
+volumes:
+  auth_db_data:
+  keycloak_db_data:
+
+networks:
+  auth:
+    name: monarque-auth
