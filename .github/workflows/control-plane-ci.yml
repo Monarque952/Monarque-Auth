@@ -143,7 +143,8 @@ jobs:
         run: |
           set -euo pipefail
           marker_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-          dump_file="$(mktemp --suffix=.dump)"
+          dump_file="${RUNNER_TEMP}/monarque-auth-backup.dump"
+          postgres_client_image='postgres:16'
           cleanup() {
             PGPASSWORD='ci-only-password' psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
               -c "DELETE FROM monarque_identity WHERE id = '${marker_id}'" >/dev/null 2>&1 || true
@@ -154,10 +155,15 @@ jobs:
           trap cleanup EXIT
           PGPASSWORD='ci-only-password' psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
             -c "INSERT INTO monarque_identity (id, status) VALUES ('${marker_id}', 'active')"
-          PGPASSWORD='ci-only-password' pg_dump --format=custom --no-owner --no-privileges \
-            "$DATABASE_URL" --file="$dump_file"
+          docker run --rm --network host --env PGPASSWORD=ci-only-password \
+            --volume "${RUNNER_TEMP}:/backup" "$postgres_client_image" \
+            pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL" \
+            --file=/backup/monarque-auth-backup.dump
           PGPASSWORD='ci-only-password' createdb --host=127.0.0.1 --username=monarque_auth monarque_auth_restore_ci
-          PGPASSWORD='ci-only-password' pg_restore --no-owner --no-privileges --dbname="$RESTORE_DATABASE_URL" "$dump_file"
+          docker run --rm --network host --env PGPASSWORD=ci-only-password \
+            --volume "${RUNNER_TEMP}:/backup" "$postgres_client_image" \
+            pg_restore --no-owner --no-privileges --dbname="$RESTORE_DATABASE_URL" \
+            /backup/monarque-auth-backup.dump
           restored_status="$(PGPASSWORD='ci-only-password' psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -tA \
             -c "SELECT status FROM monarque_identity WHERE id = '${marker_id}'")"
           test "$restored_status" = active
