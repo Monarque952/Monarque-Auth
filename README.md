@@ -12,7 +12,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 - **Control plane : NestJS + TypeScript**, monolithe modulaire propriétaire de gouvernance et des accès globaux.
 - **Persistance : PostgreSQL distinct** pour Keycloak et le control plane.
 - **Premier consommateur : SIPER**, service autonome de gestion du personnel ; MonarQue Investment Circle sera intégré ultérieurement. Les applications consomment Monarque Auth via OIDC/OAuth et ne possèdent pas d'authentification locale concurrente.
-- **Statut de l'exécution :** aucune version de Monarque Auth n'est pour autant implémentée ou qualifiée. Les gates documentaires et les essais de sécurité restent exigés.
+- **Statut de l'exécution :** une base applicative G5 SIPER-first est partiellement implémentée et vérifiée en local/CI synthétique (commit de référence `2410f8743f59d969a8851f2d5e4c508709b36fde`). Elle n'est pas qualifiée G6, déployée ni approuvée pour un usage réel ou de production ; les gates et essais de sécurité restants demeurent obligatoires.
 
 [Décision de ratification de la stack](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md)
 
