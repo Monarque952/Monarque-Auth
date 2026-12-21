@@ -62,6 +62,9 @@ jobs:
       - name: Typecheck
         working-directory: apps/control-plane
         run: npm run typecheck
+      - name: Report production gate state
+        working-directory: apps/control-plane
+        run: npm run release:gate:report
       - name: Build and test health contract
         working-directory: apps/control-plane
         run: npm test

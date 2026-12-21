@@ -12,7 +12,7 @@ Monarque Auth est le futur service autonome d'identité, d'authentification et d
 - **Control plane : NestJS + TypeScript**, monolithe modulaire propriétaire de gouvernance et des accès globaux.
 - **Persistance : PostgreSQL distinct** pour Keycloak et le control plane.
 - **Premier consommateur : SIPER**, service autonome de gestion du personnel ; MonarQue Investment Circle sera intégré ultérieurement. Les applications consomment Monarque Auth via OIDC/OAuth et ne possèdent pas d'authentification locale concurrente.
-- **Statut de l'exécution :** une base applicative G5 SIPER-first est partiellement implémentée et vérifiée en local/CI synthétique (commit de référence `2410f8743f59d969a8851f2d5e4c508709b36fde`). Elle n'est pas qualifiée G6, déployée ni approuvée pour un usage réel ou de production ; les gates et essais de sécurité restants demeurent obligatoires.
+- **Statut de l'exécution :** une base applicative G5 SIPER-first est implémentée et vérifiée en local/CI synthétique (commit de référence `97994a3c109628765832f109d873a3ed4f930651`). Elle n'est pas qualifiée G6, déployée ni approuvée pour un usage réel ou de production ; les gates et essais de sécurité restants demeurent obligatoires.
 
 [Décision de ratification de la stack](docs/12_RATIFICATION_STACK_TECHNIQUE_2026-10-31.md)
 
@@ -72,6 +72,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 ### Documents de cadrage du 31 octobre
 
 - [**Cahier normatif 00–27 : 28 chapitres de travail**](docs/normatif-v1/README.md), avec annexes des API, données, topologie et tests. **Baseline SIPER-first approuvée en G1 le 19/12/2026 ; les preuves G2–G5 restent distinctes.**
+- [**Gate G5 production**](docs/normatif-v1/gates/PHASE_5_GO_NO_GO_PRODUCTION.md) : décision machine-readable, actuellement `NO-GO` tant que G4 et G6 ne sont pas qualifiés.
 - [Décisions détaillées de produit et budget](docs/14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md).
 - [ADR Full API / VPS mono-hôte / risque OPS-102](docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md).
 - [Gates et échéance indicative antérieure](docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md).
