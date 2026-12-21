@@ -53,6 +53,12 @@ jobs:
       - name: Install locked dependencies
         working-directory: apps/control-plane
         run: npm ci --ignore-scripts --no-audit
+      - name: Audit dependencies and generate SBOM
+        working-directory: apps/control-plane
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm sbom --sbom-format cyclonedx > sbom.cdx.json
+          node --input-type=module -e "import fs from 'node:fs'; const bom=JSON.parse(fs.readFileSync('sbom.cdx.json','utf8')); if (bom.bomFormat !== 'CycloneDX' || !Array.isArray(bom.components) || bom.components.length === 0) throw new Error('Invalid CycloneDX SBOM'); console.log('SBOM components:', bom.components.length);"
       - name: Typecheck
         working-directory: apps/control-plane
         run: npm run typecheck
@@ -130,3 +136,37 @@ jobs:
           npm run db:migrate
           npm run db:migrate
           npm run test:db
+      - name: Exercise isolated database backup and restore
+        env:
+          DATABASE_URL: postgresql://monarque_auth:ci-only-password@127.0.0.1:5432/monarque_auth_ci
+          RESTORE_DATABASE_URL: postgresql://monarque_auth:ci-only-password@127.0.0.1:5432/monarque_auth_restore_ci
+        run: |
+          set -euo pipefail
+          marker_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+          dump_file="${RUNNER_TEMP}/monarque-auth-backup.dump"
+          postgres_client_image='postgres:16'
+          cleanup() {
+            PGPASSWORD='ci-only-password' psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+              -c "DELETE FROM monarque_identity WHERE id = '${marker_id}'" >/dev/null 2>&1 || true
+            PGPASSWORD='ci-only-password' dropdb --if-exists --host=127.0.0.1 --username=monarque_auth \
+              monarque_auth_restore_ci >/dev/null 2>&1 || true
+            rm -f "$dump_file"
+          }
+          trap cleanup EXIT
+          PGPASSWORD='ci-only-password' psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "INSERT INTO monarque_identity (id, status) VALUES ('${marker_id}', 'active')"
+          docker run --rm --network host --env PGPASSWORD=ci-only-password \
+            --volume "${RUNNER_TEMP}:/backup" "$postgres_client_image" \
+            pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL" \
+            --file=/backup/monarque-auth-backup.dump
+          PGPASSWORD='ci-only-password' createdb --host=127.0.0.1 --username=monarque_auth monarque_auth_restore_ci
+          docker run --rm --network host --env PGPASSWORD=ci-only-password \
+            --volume "${RUNNER_TEMP}:/backup" "$postgres_client_image" \
+            pg_restore --no-owner --no-privileges --dbname="$RESTORE_DATABASE_URL" \
+            /backup/monarque-auth-backup.dump
+          restored_status="$(PGPASSWORD='ci-only-password' psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -tA \
+            -c "SELECT status FROM monarque_identity WHERE id = '${marker_id}'")"
+          test "$restored_status" = active
+          restored_migration="$(PGPASSWORD='ci-only-password' psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -tA \
+            -c "SELECT count(*) FROM control_plane_schema_migration WHERE version = '001_control_plane_baseline'")"
+          test "$restored_migration" = 1
