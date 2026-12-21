@@ -319,7 +319,7 @@ async function main() {
     const revoked = await verifyAccessToken(afterRevoke.access_token, 'auth:control:read', controlAudience);
     if (revoked.scopes.includes('siper:access') || [].concat(revoked.jwt.claims.aud).includes('siper-api')) fail('G6-GRANT-01', 'revoked SIPER grant remained in a newly issued token');
     pass('G6-GRANT-01', 'removing the SIPER role removes the SIPER scope and audience from newly issued tokens');
-    await runPsql(`UPDATE monarque_identity SET status = 'suspended', updated_at = now() WHERE id = '${identityId}';`);
+    await runPsql(`UPDATE monarque_identity SET status = 'suspended', suspended_at = now(), updated_at = now() WHERE id = '${identityId}';`);
     const suspended = await controlRequest(humanTokens.access_token, '/control/api/v1/identities?limit=10');
     if (suspended.status !== 401) fail('G6-GRANT-02', `suspended control-plane identity returned HTTP ${suspended.status}`);
     pass('G6-GRANT-02', 'suspension of the mapped global identity denies subsequent protected API access');
