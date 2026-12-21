@@ -81,6 +81,29 @@ test('rejects invalid application requests and missing idempotency before databa
   }, principal), BadRequestException);
 });
 
+test('validates and fails closed for the full client lifecycle operations', async () => {
+  const service = new ApplicationsService(null);
+  const principal = {
+    issuer: 'https://auth.example.test/realms/monarque-dev',
+    subject: 'synthetic-subject',
+    scopes: ['auth:control:critical'],
+  };
+  const valid = {
+    clientType: 'public_pkce',
+    grantType: 'authorization_code',
+    clientId: 'siper-web',
+    audience: 'siper-api',
+    redirectUris: ['https://siper.example.test/callback'],
+    allowedScopes: ['openid', 'profile', 'email', 'siper:access'],
+    reason: 'Synthetic client registration for contract coverage',
+  } as const;
+  await assert.rejects(service.registerClient(rows[0]!.id, {}, principal, 'synthetic-idempotency-key-0001'), UnprocessableEntityException);
+  await assert.rejects(service.registerClient(rows[0]!.id, valid, principal, 'synthetic-idempotency-key-0001'), ServiceUnavailableException);
+  await assert.rejects(service.reviseClient(rows[0]!.id, { audience: 'siper-api', reason: 'Synthetic client revision' }, 'W/"1"', principal, 'synthetic-idempotency-key-0002'), ServiceUnavailableException);
+  await assert.rejects(service.transitionClient(rows[0]!.id, 'approve', { reason: 'Synthetic client approval' }, 'W/"1"', principal, 'synthetic-idempotency-key-0003'), ServiceUnavailableException);
+  await assert.rejects(service.transitionClient(rows[0]!.id, 'activate', { reason: 'Synthetic client activation' }, undefined, principal, 'synthetic-idempotency-key-0004'), BadRequestException);
+});
+
 test('lists only coarse application grants with bounded pagination', async () => {
   const grantRows = [
     {

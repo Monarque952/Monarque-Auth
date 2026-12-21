@@ -14,6 +14,19 @@ export class IdentitiesController {
     return this.identities.list(limit, cursor);
   }
 
+  @Post()
+  @HttpCode(202)
+  @RequireScopes('auth:control:write')
+  @RequireStepUp()
+  provision(
+    @Body() body: unknown,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.identities.provision(body, principal, idempotencyKey, correlationId);
+  }
+
   @Get(':identityId')
   get(@Param('identityId', new ParseUUIDPipe({ version: '4' })) id: string) {
     return this.identities.get(id);

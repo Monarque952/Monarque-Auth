@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Patch,
   Put,
   Query,
   UseGuards,
@@ -131,5 +132,104 @@ export class ApplicationsController {
     @Headers('x-correlation-id') correlationId?: string,
   ) {
     return this.applications.transition(id, 'suspend', body, principal, idempotencyKey, correlationId);
+  }
+
+  @Post(':applicationId/activate')
+  @HttpCode(200)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  activate(
+    @Param('applicationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.transition(id, 'activate', body, principal, idempotencyKey, correlationId);
+  }
+
+  @Post(':applicationId/clients')
+  @HttpCode(201)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  registerClient(
+    @Param('applicationId', new ParseUUIDPipe({ version: '4' })) applicationId: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.registerClient(applicationId, body, principal, idempotencyKey, correlationId);
+  }
+}
+
+@Controller('clients')
+@UseGuards(AccessTokenGuard, ScopeGuard)
+@RequireScopes('auth:control:read')
+export class ClientsController {
+  constructor(private readonly applications: ApplicationsService) {}
+
+  @Get(':clientRegistrationId')
+  get(@Param('clientRegistrationId', new ParseUUIDPipe({ version: '4' })) id: string) {
+    return this.applications.getClient(id);
+  }
+
+  @Patch(':clientRegistrationId')
+  @HttpCode(202)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  revise(
+    @Param('clientRegistrationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body: unknown,
+    @Headers('if-match') ifMatch: string | undefined,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.reviseClient(id, body, ifMatch, principal, idempotencyKey, correlationId);
+  }
+
+  @Post(':clientRegistrationId/activate')
+  @HttpCode(202)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  activate(
+    @Param('clientRegistrationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body: unknown,
+    @Headers('if-match') ifMatch: string | undefined,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.transitionClient(id, 'activate', body, ifMatch, principal, idempotencyKey, correlationId);
+  }
+
+  @Post(':clientRegistrationId/approve')
+  @HttpCode(200)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  approve(
+    @Param('clientRegistrationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body: unknown,
+    @Headers('if-match') ifMatch: string | undefined,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.transitionClient(id, 'approve', body, ifMatch, principal, idempotencyKey, correlationId);
+  }
+
+  @Post(':clientRegistrationId/suspend')
+  @HttpCode(202)
+  @RequireScopes('auth:control:critical')
+  @RequireStepUp()
+  suspend(
+    @Param('clientRegistrationId', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body: unknown,
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.applications.transitionClient(id, 'suspend', body, undefined, principal, idempotencyKey, correlationId);
   }
 }

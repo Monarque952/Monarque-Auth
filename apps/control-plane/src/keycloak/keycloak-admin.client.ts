@@ -101,6 +101,10 @@ export class KeycloakAdminClient {
     }, [204]);
   }
 
+  async deleteUser(userId: string): Promise<void> {
+    await this.adminRequest(`users/${this.pathId(userId)}`, { method: 'DELETE' }, [204]);
+  }
+
   async setUserEnabled(userId: string, enabled: boolean): Promise<void> {
     await this.adminRequest(`users/${this.pathId(userId)}`, {
       method: 'PUT',
