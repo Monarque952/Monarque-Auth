@@ -1,0 +1,11 @@
+{
+  "name": "monarque-auth-g6-siper-qualification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "qualify": "node qualify.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

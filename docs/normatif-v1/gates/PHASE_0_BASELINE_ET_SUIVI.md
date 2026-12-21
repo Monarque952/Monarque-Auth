@@ -53,7 +53,7 @@ OPS-102 reste techniquement non satisfaite et constitue un risque G4 accepté. S
 | G3 | PASS documentaire | Aucune migration Connect autorisée |
 | G4 | EN COURS | Restauration, SMTP, capacité, juridiction et exploitation restent ouverts ; le risque mono-hôte OPS-102 est accepté séparément |
 | G5 | APPROUVÉ limité | Local/CI synthétique seulement ; aucun VPS, trafic réel ou usage commercial |
-| G6 | NON EXÉCUTÉ | Qualification complète du contrat SIPER à produire |
+| G6 | PASS synthétique | Qualification isolée complète du contrat SIPER sur CI `50839026074` / SHA `a77e8da`; G7 réel reste différé |
 | G7 | DIFFÉRÉ | Premier parcours SIPER réel après G6 |
 
 ## 4. Couverture du contrat Full API (snapshot de clôture Phase 0)

@@ -73,6 +73,7 @@ Ce changement concerne l'ordre de réalisation, pas la stack ni les contrôles t
 
 - [**Cahier normatif 00–27 : 28 chapitres de travail**](docs/normatif-v1/README.md), avec annexes des API, données, topologie et tests. **Baseline SIPER-first approuvée en G1 le 19/12/2026 ; les preuves G2–G5 restent distinctes.**
 - [**Gate G5 production**](docs/normatif-v1/gates/PHASE_5_GO_NO_GO_PRODUCTION.md) : décision machine-readable, actuellement `NO-GO` tant que G4 et G6 ne sont pas qualifiés.
+- [**Qualification G6 SIPER-first**](docs/normatif-v1/gates/PHASE_6_G6_SIPER_QUALIFICATION.md) : harness isolé humain/M2M et control plane, sans SIPER réel ni données RH.
 - [Décisions détaillées de produit et budget](docs/14_DECISIONS_PRODUIT_EXPLOITATION_2026-10-31.md).
 - [ADR Full API / VPS mono-hôte / risque OPS-102](docs/15_ADR_API_HEADLESS_ET_DEPLOIEMENT_MONOHOTE.md).
 - [Gates et échéance indicative antérieure](docs/16_GATES_ET_ECHEANCE_JANVIER_2027.md).

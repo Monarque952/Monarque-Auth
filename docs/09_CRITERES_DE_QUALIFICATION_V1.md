@@ -23,7 +23,7 @@
 | **G3** | Référence Monarque Connect : inventaire des JWT/sessions/permissions et stratégie de transition documentaire ; aucune migration. | ÉTUDE G3 PASSÉE pour le code et le BFF connus sur `main`; transition vers Connect différée après G6 et aucune migration approuvée. L'inventaire complet des autres clients est exigé avant une migration. Voir `normatif-v1/gates/G3_REFERENCE_MONARQUE_CONNECT.md`. |
 | **G4** | Matrice des privilèges/API, juridiction/données, budget et hébergement réels, DNS/SMTP, modèle de menace, secrets, sauvegardes/restore, runbooks et cible SLO/RPO/RTO approuvés. **Mono-hôte KVM2 vs OPS-102 : risque explicitement accepté le 21/12/2026, aucun SLA garanti.** | EN COURS : DNS/TLS Auth confirmés mais upstream absent, sauvegarde hPanel hebdomadaire avec restauration estimée à 2 h 46, coût/juridiction, mail et restauration Auth non prouvés. OPS-102 n'est plus un blocage autonome. Voir `normatif-v1/gates/G4_REGISTRE_PREUVES_ET_BLOCAGES.md`. |
 | **G5** | Feu vert explicite, périmètre, traçabilité, CI et critères d'acceptation. | APPROUVÉ limité le 20/12/2026 pour développement/CI Auth local et synthétique; la décision du 21/12/2026 autorise le mono-hôte après les autres preuves et un Go/No-Go production distinct. G6 et les contrôles G4 restent obligatoires. |
-| **G6** | Qualification technique de la livraison Auth centrée SIPER sur environnement isolé et données synthétiques ; tests indépendants du déploiement réel SIPER. | Pas de disponibilité pour intégration réelle sans preuves G6. |
+| **G6** | Qualification technique de la livraison Auth centrée SIPER sur environnement isolé et données synthétiques ; tests indépendants du déploiement réel SIPER. | PASS technique synthétique sur CI isolée `50839026074` / SHA `a77e8da`; G7 réel et l'autorisation de trafic restent requis. |
 | **G7** | **SIPER** devient le premier pilote applicatif réel après G6, selon les décisions 17–18 ; vérifier OIDC, mapping d'identité, isolement RH, révocation, sécurité et confidentialité. | Le pilote réel ne remplace pas G6 ni les contrôles de production. |
 
 ## 2 bis. Spécifications additionnelles ratifiées le 31/10/2026
@@ -33,7 +33,7 @@
 - Budget additionnel <100 USD/mois et aucun nouvel hébergement financé avant mars 2027; aucun délai de livraison n'est fixé. Les coûts ne sont pas attestés sans devis et état réel des ressources.
 - FR/EN, compte minimal, admin central unique + récupération, SMTP Hostinger Mail, domaine cible `auth.monarquegrp.com`.
 - Android et Windows/Linux sont disponibles pour validation; iOS reste **non vérifié** sans test représentatif.
-- **28 chapitres normatifs** : [index normatif](normatif-v1/README.md). G1 SIPER-first est approuvé; G2/G3 sont passés, G4 reste en cours sur ses preuves opérationnelles, G5 limité dev/CI est approuvé et G6 reste à obtenir.
+- **28 chapitres normatifs** : [index normatif](normatif-v1/README.md). G1 SIPER-first est approuvé; G2/G3 sont passés, G4 reste en cours sur ses preuves opérationnelles, G5 limité dev/CI est approuvé et G6 est PASS techniquement en synthétique (`50839026074`); G7 réel reste à obtenir.
 
 ## 3. Jeux de tests obligatoires avant G6
 

@@ -2,11 +2,11 @@
   "gate": "G5-production",
   "decision": "NO-GO",
   "reviewedAt": "2026-12-21",
-  "sourceCommit": "97994a3c109628765832f109d873a3ed4f930651",
+  "sourceCommit": "a77e8da4e68fc4102d9ec156c48eb4bd8e43ce12",
   "scope": "Monarque Auth SIPER-first mono-hôte, sans données réelles tant que G6 et les preuves G4 ne sont pas clos",
   "requiredEvidence": {
     "g4OperationalEvidence": false,
-    "g6SiperQualification": false,
+    "g6SiperQualification": true,
     "smtpEndToEnd": false,
     "vpsRestoreMeasured": false,
     "secretManagerRotation": false,
@@ -18,7 +18,7 @@
   },
   "blockers": [
     "G4 opérationnel reste partiel : restauration Hostinger et RPO/RTO réel non mesurés",
-    "G6 SIPER n'est pas exécuté sur le contrat humain et M2M complet",
+    "G7 SIPER réel reste à qualifier et n'est pas autorisé par la qualification G6 synthétique",
     "SMTP de bout en bout et politique DMARC applicables non qualifiés",
     "gestionnaire de secrets de production et rotation mesurée non branchés",
     "matrice de risques résiduelle et décision propriétaire G5 production non acceptées"
