@@ -6,12 +6,14 @@ on:
     paths:
       - 'AGENTS.md'
       - 'docs/**'
+      - 'release/**'
       - '.github/workflows/spec-ci.yml'
   push:
     branches: [main]
     paths:
       - 'AGENTS.md'
       - 'docs/**'
+      - 'release/**'
       - '.github/workflows/spec-ci.yml'
   workflow_dispatch:
 
@@ -73,3 +75,19 @@ jobs:
           docker exec --interactive "$container" \
             psql --username=spec --dbname=spec --set=ON_ERROR_STOP=1 \
             < docs/normatif-v1/contracts/control-plane-v1.sql
+
+  g5-manifest:
+    name: Validate G5 production gate manifest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Check manifest structure and report decision
+        working-directory: apps/control-plane
+        run: npm run release:gate:report
