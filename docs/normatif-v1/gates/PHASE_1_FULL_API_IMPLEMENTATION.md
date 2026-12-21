@@ -28,9 +28,9 @@ La couverture de présence passe de **19/26 (73,1 %) à 26/26 (100 %)** des opé
 | Tests control plane | `npm test` — 42 tests passants | PASS |
 | Validation négative des nouvelles mutations | tests service Phase 1 | PASS |
 | HTTP avec tokens Keycloak synthétiques | workflow CI/G6 à produire | OUVERT |
-| Worker outbox pour les nouveaux événements client/application | événements persistants, handlers à qualifier | OUVERT |
+| Worker outbox pour les nouveaux événements client/application | traité dans la Phase 2, avec garde-fou secret-store | CLOS — preuve synthétique |
 | Parcours réel SIPER | interdit avant G6 et autorisations dédiées | NON EXÉCUTÉ |
 
 ## Conditions de suite
 
-La Phase 1 ne change pas les décisions de gate : G5 reste limité au développement/CI synthétique, OPS-102 reste une évolution HA recommandée mais non bloquante à elle seule, et G6 reste obligatoire avant le premier consommateur SIPER réel. La prochaine sortie doit ajouter les preuves HTTP end-to-end, traiter les événements outbox client/application, puis alimenter la matrice G6 sans déclarer de support production sur la seule base du build.
+La Phase 1 ne change pas les décisions de gate : G5 reste limité au développement/CI synthétique, OPS-102 reste une évolution HA recommandée mais non bloquante à elle seule, et G6 reste obligatoire avant le premier consommateur SIPER réel. La Phase 2 ajoute le smoke HTTP et la réconciliation outbox ; les preuves provider réelles, le secret-store confidentiel et la matrice G6 restent séparés.

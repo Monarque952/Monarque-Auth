@@ -10,12 +10,33 @@ interface OutboxRow {
   attempts: number;
 }
 
+interface ClientOutboxRow {
+  id: string;
+  application_id: string;
+  client_id: string;
+  client_type: 'confidential_bff' | 'public_pkce' | 'confidential_service';
+  grant_type: 'authorization_code' | 'client_credentials';
+  audience: string;
+  redirect_uris: unknown;
+  status: 'draft' | 'pending_review' | 'approved' | 'provisioning' | 'active' | 'suspended' | 'retired';
+}
+
 const DELIVERABLE_EVENTS = new Set([
+  'identity.provision.requested',
   'identity.suspended',
   'identity.restored',
   'identity.sessions_revoked',
+  'application.registration.requested',
+  'application.approved',
+  'application.activated',
+  'application.suspended',
   'application.access_granted',
   'application.access_revoked',
+  'client.registration.requested',
+  'client.revised',
+  'client.approved',
+  'client.provision.requested',
+  'client.suspended',
 ]);
 
 @Injectable()
@@ -91,8 +112,12 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
     try {
       if (row.event_type.startsWith('identity.')) {
         await this.deliverIdentity(row);
-      } else {
+      } else if (row.event_type.startsWith('application.access_')) {
         await this.deliverGrant(row);
+      } else if (row.event_type.startsWith('application.')) {
+        await this.deliverApplication(row);
+      } else {
+        await this.deliverClient(row);
       }
       await this.pool!.query(
         `UPDATE outbox_event SET state = 'delivered', delivered_at = now(), last_safe_error_code = NULL
@@ -116,6 +141,11 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
   private async deliverIdentity(row: OutboxRow) {
     const identityId = readUuid(row.payload_minimal.identityId);
     if (!identityId) throw new Error('invalid_identity_payload');
+    if (row.event_type === 'identity.provision.requested') {
+      const subject = await this.subjectFor(identityId, true);
+      if (!subject) throw new Error('identity_subject_not_found');
+      return;
+    }
     const subject = await this.subjectFor(identityId);
     if (!subject) throw new Error('identity_subject_not_found');
     if (row.event_type === 'identity.suspended') {
@@ -125,6 +155,61 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
     } else if (row.event_type === 'identity.sessions_revoked') {
       await this.keycloak.revokeUserSessions(subject.subject);
     }
+  }
+
+  private async deliverApplication(row: OutboxRow) {
+    const applicationId = readUuid(row.payload_minimal.applicationId);
+    if (!applicationId) throw new Error('invalid_application_payload');
+    if (row.event_type !== 'application.suspended') return;
+    const clients = await this.pool!.query<{ id: string; client_id: string }>(
+      `SELECT id, client_id FROM oauth_client_registration
+       WHERE application_id = $1::uuid AND status IN ('active', 'provisioning')`, [applicationId],
+    );
+    for (const client of clients.rows) {
+      await this.keycloak.setClientEnabledByClientId(client.client_id, false);
+      await this.pool!.query(
+        `UPDATE oauth_client_registration SET status = 'suspended', revision = revision + 1, updated_at = now()
+         WHERE id = $1::uuid AND status IN ('active', 'provisioning')`, [client.id],
+      );
+    }
+  }
+
+  private async deliverClient(row: OutboxRow) {
+    const clientRegistrationId = readUuid(row.payload_minimal.clientRegistrationId);
+    if (!clientRegistrationId) throw new Error('invalid_client_payload');
+    const result = await this.pool!.query<ClientOutboxRow>(
+      `SELECT id, application_id, client_id, client_type, grant_type, audience,
+              redirect_uris, status
+       FROM oauth_client_registration WHERE id = $1::uuid`, [clientRegistrationId],
+    );
+    const client = result.rows[0];
+    if (!client) throw new Error('client_not_found');
+    if (row.event_type === 'client.provision.requested') {
+      if (client.status === 'active') return;
+      if (client.status !== 'provisioning') throw new Error('client_not_provisioning');
+      const redirectUris = Array.isArray(client.redirect_uris)
+        ? client.redirect_uris.filter((value): value is string => typeof value === 'string')
+        : [];
+      await this.keycloak.ensureClient({
+        clientId: client.client_id,
+        clientType: client.client_type,
+        grantType: client.grant_type,
+        audience: client.audience,
+        redirectUris,
+      });
+      await this.pool!.query(
+        `UPDATE oauth_client_registration SET status = 'active', revision = revision + 1, updated_at = now()
+         WHERE id = $1::uuid AND status = 'provisioning'`, [client.id],
+      );
+      return;
+    }
+    if (row.event_type === 'client.suspended') {
+      await this.keycloak.setClientEnabledByClientId(client.client_id, false);
+      return;
+    }
+    // Registration, revision and approval are local review events. They are
+    // intentionally acknowledged only after their transaction has committed;
+    // provider provisioning starts at client.provision.requested.
   }
 
   private async deliverGrant(row: OutboxRow) {
@@ -141,13 +226,14 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
     await this.keycloak.setRealmRole(subject.subject, `${slug}:access`, row.event_type === 'application.access_granted');
   }
 
-  private async subjectFor(identityId: string): Promise<{ subject: string } | null> {
+  private async subjectFor(identityId: string, includePending = false): Promise<{ subject: string } | null> {
     const issuer = this.keycloak.configuredIssuer;
     if (!issuer) throw new Error('keycloak_issuer_not_configured');
     const result = await this.pool!.query<{ subject: string }>(
       `SELECT subject FROM external_subject
-       WHERE monarque_identity_id = $1::uuid AND issuer = $2 AND status = 'active'
-       ORDER BY linked_at DESC LIMIT 1`, [identityId, issuer],
+       WHERE monarque_identity_id = $1::uuid AND issuer = $2
+         AND ($3::boolean OR status = 'active')
+       ORDER BY linked_at DESC LIMIT 1`, [identityId, issuer, includePending],
     );
     return result.rows[0] ?? null;
   }
