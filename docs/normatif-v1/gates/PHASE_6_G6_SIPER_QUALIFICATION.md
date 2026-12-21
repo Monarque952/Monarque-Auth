@@ -1,6 +1,6 @@
 # Phase 6 — qualification G6 SIPER-first
 
-**État : harness de qualification livré ; résultat à produire par la CI isolée.**
+**État : PASS technique synthétique — CI isolée `50839026074` sur `a77e8da`.**
 Cette phase qualifie Monarque Auth avec Keycloak éphémère, PostgreSQL jetable, un
 parcours OIDC humain synthétique et un client M2M synthétique. Elle ne connecte pas
 SIPER réel, ne déploie pas le VPS et n'utilise aucune donnée RH réelle.
@@ -21,6 +21,11 @@ Le workflow [G6 SIPER qualification](../../../.github/workflows/keycloak-g6-qual
 crée le realm et les clients à usage unique, démarre le control plane, exécute le
 parcours Chromium et détruit tout l'environnement à la fin. Les secrets et tokens sont
 éphémères, masqués et absents des artifacts.
+
+La matrice ci-dessus est PASS sur le run GitHub Actions `50839026074` (SHA
+`a77e8da4e68fc4102d9ec156c48eb4bd8e43ce12`). Les sept scénarios ont été exécutés
+avec succès dans le même environnement jetable ; aucun token, secret ou artifact
+sensible n'a été conservé.
 
 ## Frontières vérifiées
 
